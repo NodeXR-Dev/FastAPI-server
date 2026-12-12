@@ -1,897 +1,122 @@
-# AGENTS.md
+# NodeXR AI 작업 지침
+
+이 문서는 NodeXR의 AI Agent 및 백엔드 개발·검증·협업에 적용한다. 최우선 목적은 XR 협업의 사용자 가치를 개선하고, 기술적 선택과 성과를 재현 가능한 증거로 남겨 취업 이력서·포트폴리오에서 설명할 수 있도록 하는 것이다. 수치 개선을 만들기 위한 불필요한 기능·기술 도입은 하지 않는다.
+
+## 1. 프로젝트 이해와 문서 관리
+
+- 프로젝트: 실시간 XR 디자인·사물 제작 회의에서 발화, 결정, 제약, 논쟁 및 노드 그래프를 구조화하고 필요한 시점에 AI 가이드와 시각화 결과를 제공하는 협업 서비스.
+- 주요 사용자: XR 환경에서 공동으로 아이디어를 발전시키고 설계 결정을 내리는 팀.
+- 핵심 흐름: Unity/Photon → FastAPI REST/WebSocket → 발화 정규화·임베딩·Topic 배정 → RealtimeAgentGraph → 검색·가이드·생성 요청 → DB/MinIO 및 WebSocket 결과 전달. ReflectionBatchGraph는 미처리 발화·그래프 이벤트를 주기적으로 구조화한다.
+- 주요 기술: Python/FastAPI, SQLAlchemy/Alembic, LangChain/LangGraph, PostgreSQL/pgvector, Sentence-Transformers, OpenAI/Google GenAI/Meshy, MinIO, Docker Compose, LangSmith(선택).
+- 대상 저장소: `NodeXR-Dev/FastAPI-server`. Unity 클라이언트와의 데이터 계약을 보존한다. 작업할 실제 브랜치·커밋은 매번 확인한다.
+- 구현 여부는 코드·설정·테스트로 판단한다. README, 그림, 계획, 과거 측정 기록과 현재 실행값을 혼동하지 않는다. 기술 도입 후보는 완료된 기능으로 쓰지 않는다.
+
+| 문서 | 책임 |
+|---|---|
+| `README.md` | 서비스 개요, 기술 스택, 실제 기능, 시작 방법 |
+| `docs/DEVELOPMENT.md` | 구조·실행·테스트·배포·장애 대응 |
+| `docs/DOMAIN_RULES.md` | 데이터 정의, 불변조건, Agent·Graph 계약 |
+| `docs/USER_GUIDE.md` | 확인된 사용자 흐름과 제한 |
+| `docs/EVALUATION.md` | 정량 검증 방법, 공통 데이터셋·지표·실험 규칙 |
+| `docs/PORTFOLIO.md` | 검증된 성과의 요약과 원본 증거 링크 |
+| Issue / PR | 개별 문제, 가설, 대안, 결정 및 검증 이력 |
+
+동일 설명은 한 곳에서 관리하고 링크한다. 기존 실험 문서(예: `docs/topic-threshold-measurement.md`)와 원본 결과를 삭제하거나 근거 없이 덮어쓰지 않는다.
+
+## 2. 변경 판단과 기술적 의사결정
+
+- 실제 사용자 문제, 현재 호출 흐름, 데이터 모델, 병목, 실패 사례를 먼저 확인한다. 재현되지 않은 병목은 가설로 표기한다.
+- 문제에 맞는 가장 단순한 baseline과 개선 후보를 비교한다. 모델·프레임워크·인덱스 도입 자체는 성과가 아니다.
+- 품질, 지연, 비용, 정합성, 유지보수 복잡도의 trade-off를 기록한다. 부작용이 크면 개선안을 채택하지 않아도 된다.
+- 기존 모듈과 책임을 재사용한다. 동일한 Graph 변경을 REST와 WebSocket에 각각 구현하지 않는다. 요청과 무관한 리팩터링·이름 변경·의존성 추가를 피한다.
+- API/WS 이벤트, schema, enum, DB 및 Unity 계약 변경은 영향·마이그레이션·롤백을 확인한다. 호환성을 깨거나 외부 전송·운영 데이터를 수정하는 결정은 승인 범위 내에서만 수행한다.
+- 사용자 요청을 벗어난 기술 도입, 배포, 병합, 유료 실험은 임의 수행하지 않는다. 단, 승인된 범위의 로컬 정량 검증은 별도 지시 없이 수행한다.
+
+## 3. 작업 순서 (고도화 작업 필수)
+
+1. **현재 상태 확인**: 브랜치/SHA, 작업 트리, 관련 Issue/PR, 코드/테스트, 기존 평가 결과, 실제 설정과 모델 버전 확인. 다른 사람의 변경을 덮어쓰지 않는다.
+2. **문제 재현**: 사용자 시나리오, 기대/실제 동작, 대표 입력과 실패 사례, 현재 처리 비용·병목을 기록한다.
+3. **가설 및 실험 설계**: 개선 후보와 단순 대안, 주 지표, 가드레일 지표, 데이터셋, 표본 수, 반복 횟수, 판정 기준을 구현 전에 정의한다. `docs/EVALUATION.md`를 따른다.
+4. **Baseline 측정**: 수정 전 커밋·환경·입력으로 실행하고 원본 결과를 저장한다. 기존 결과는 조건이 일치할 때만 재사용한다. 신규 기능은 무개입/단순 규칙/현행 기능 중 의미 있는 비교군을 정한다.
+5. **구현**: 최소 변경, 기존 레이어·오류 처리·계약 유지. 중요한 설계 이유와 예외를 주석에 남긴다.
+6. **검증 및 비교**: 정적 검사 → 관련 단위 테스트 → 통합/E2E → 동일 조건 benchmark. 필요 시 ablation, 부하·동시성·실패 복구 검증. 실패 결과도 저장한다.
+7. **분석 및 기록**: 전후 수치, 단위, 표본 수, 절대/상대 변화, 가드레일, 한계, 채택 여부를 Issue/PR에 남긴다. 검증된 주요 성과만 `docs/PORTFOLIO.md`에 링크한다.
+8. **마무리**: 문서 갱신, 실행하지 못한 검사와 이유, 재현 명령, 남은 위험 보고. 요청 없이 병합·배포하지 않는다.
+
+단순 문구·주석 변경은 비례적으로 간소화한다. 다만 수치 검증이 가능한 변경에 대해서는 사용자가 별도로 요청하지 않아도 baseline 및 비교 실험을 반드시 수행한다.
+
+## 4. 정량 검증 강제 규칙
+
+- 기능 테스트 통과와 성능/품질 개선 입증은 별개다. 정량 측정 가능하면 실제 실행한다. 계획이나 지표 제안만으로 완료 처리하지 않는다.
+- Baseline 없는 개선율, 측정하지 않은 지연/정확도, 임의 생성한 결과·로그·표본 수를 작성하지 않는다. Baseline 누락 시 Git의 수정 전 커밋에서 별도 환경으로 재현하고, 불가능하면 개선율은 미검증으로 둔다.
+- 동일 회의 데이터·정답·시드·모델 버전·설정·하드웨어·부하 조건을 유지한다. 실험 변수만 바꾸며 의도된 모델 교체는 기록한다.
+- 평가 라벨을 현재 구현의 출력으로 만들지 않는다. 회의 단위로 train/dev/test를 분리하고, 튜닝 데이터로 최종 개선을 입증하지 않는다. 테스트셋을 보고 임계값을 바꾸면 새로운 독립 평가셋을 사용한다.
+- 시뮬레이션, offline replay, mock, 실 API, 실제 Unity/Quest, 실사용자 결과를 구분한다. 모의 측정으로 실제 서비스 성과를 주장하지 않는다.
+- 정확도뿐 아니라 희소 클래스의 precision/recall/F1, 오탐, 누락, 지연(p50/p95/p99), 비용과 실패율 등 영향을 받는 지표를 함께 측정한다.
+- 반복 실험과 표본 수, 분산/불확실성을 함께 남긴다. 한 번의 성공 사례로 일반화하지 않는다. 실패·타임아웃·abstain은 제외하지 않고 집계 정책을 공개한다.
+- 비용·API 키·데이터·장비 제약으로 측정 불가하면 가능한 offline/격리 검증을 먼저 수행한다. 막힌 지표, 시도한 명령, 원인, 필요한 조건을 명시하고 `미검증`으로 표시한다. 정량 성과로 등록하지 않는다.
+
+## 5. NodeXR 구조 및 코드 원칙
+
+| 레이어 | 책임 |
+|---|---|
+| `app/api` | REST/WS 입력·검증·의존성·서비스 호출·응답 |
+| `app/service` | 업무 규칙·Agent orchestration·트랜잭션·외부 연동 |
+| `app/repository` | SQLAlchemy 조회·저장·활성/삭제 상태 필터 |
+| `app/model`, `app/schema` | ORM/enum 및 REST·WS 데이터 계약(별도 유지) |
+| `app/converter` | Entity/graph 변환 |
+| `app/core`, `app/db` | 설정·응답/예외·로깅·성능·DB 세션 |
+| `app/alembic` | 스키마 변경 이력 |
+
+- API에 SQL/복잡한 graph mutation을 넣지 않는다. 기존 서비스/저장소의 commit·flush·refresh·rollback 책임을 확인한다.
+- Graph 수정 전 `app/model/graph.py`, `app/model/enum.py`, `app/repository/graph_repository.py`, `app/service/graph/graph_build_service.py`, `graph_interaction_service.py`, `app/api/ws_room_event.py`, `app/schema/graph`, `app/schema/websocket`, `app/converter/graph_converter.py`를 관련 범위에서 확인한다.
+- Agent 작업 전 `app/service/agent`, `app/service/utterance`, `app/model/memory.py`, `app/model/enum.py`, `app/core/config.py`, WS 진입점 및 관련 테스트를 확인한다.
+- 방/권한은 room model/repository/service, `app/api/room.py`, `app/core/security.py`, `validators.py`를 확인한다. 오류는 기존 `app/core/response`의 HTTP/WS wrapper 및 코드 체계를 유지한다.
+- Graph/Part Node, 발화 상태, 출처 연결, 배치 원자성은 `docs/DOMAIN_RULES.md`를 따른다. 노드/엣지/스냅샷/생성 상태/이벤트 영향을 함께 검증한다.
+- 단순 CRUD에는 외부 AI 호출을 추가하지 않는다. 신규 Part Node 테이블·ORM, 임의 WS 이벤트, edge label 재활용, hard delete는 기존 계약을 바꾸지 않는 한 금지한다.
+- 외부 모델 응답은 신뢰하지 않는다. schema 검증, 근거 검증, room/권한 검사, timeout, 제한 재시도 및 오류 응답을 적용한다. 장기 생성 작업과 실시간 응답 시간을 분리한다.
+- async 함수의 동기 DB·CPU·네트워크 블로킹, 재접속, 중복 이벤트, 동시 쓰기, lock 및 실패 후 재처리를 검토한다. 변경 전후 부하·정합성을 검증한다.
+- 임베딩 변경은 차원, 전처리, 유사도 함수, 저장 벡터 재생성, 인덱스, 마이그레이션과 롤백을 함께 검토한다. 서로 다른 모델 공간의 벡터를 혼용하지 않는다.
+
+## 6. Agent 고도화 연구 원칙
+
+고도화 후보는 `docs/EVALUATION.md`에 정의한다. LAYA 의도 분류/Topic reranking, 순차적 Topic Drift, NLI와 시간 맥락 모순 판별, Hybrid Search와 reranking/HNSW, 알림 정책(규칙→필요 시 RL), 실시간/배치 Memory, Meeting Simulation 및 LangSmith 평가를 한 번에 도입하지 않는다. 현재 구현과 가장 단순한 대안에서 시작하여 한 변수씩 검증한다. LAYA의 정확한 모델/논문/코드 및 라이선스는 사용 전 확인한다.
+
+- 모델의 classification confidence를 사실 여부로 취급하지 않는다. 발화 의도, stance, trigger, 논리적 모순, 결정 변경은 별개로 평가한다.
+- 가이드는 회의 흐름을 방해하지 않아야 한다. precision/recall과 함께 불필요·중복 알림, 탐지 지연을 측정한다.
+- RAG 검색 성능과 최종 응답의 근거 충실도를 분리 평가한다. 같은 room, 시간 범위, fact 상태를 보존한다.
+- 평가 도중 미래 발화나 정답 정보를 Agent에 제공하지 않는다. 실제 시간순 replay로 online 성능을 검증한다.
+
+## 7. 테스트·CI/CD·보안
+
+- 실제 명령은 `docs/DEVELOPMENT.md`와 저장소 설정에서 확인한다. 실행하지 않은 테스트를 통과로 표시하지 않는다.
+- 정상/경계/실패·권한·회귀 사례를 테스트한다. 새 구현의 출력으로 기대값을 정하지 않는다. 실패한 테스트는 원인 확인 없이 삭제/완화하지 않는다.
+- CRUD unit test는 OpenAI/Gemini/Meshy/MinIO 등 외부 네트워크를 mock/fake로 격리한다. DB·pgvector·WebSocket 의미 검증은 실제 테스트 인프라로 별도 수행한다.
+- 반복 요청·타임아웃·partial failure·rollback·duplicate publish·cross-room 조회 및 배치 충돌을 필요한 경우 검사한다.
+- `app/core/logger.py`, `app/core/performance.py`와 기존 tracing을 우선 활용한다. 로그에는 필요한 ID·stage·duration만 남기고 비밀키, 원문 회의 발화, 개인 식별 정보, 불필요한 벡터는 제외한다. LangSmith 외부 전송도 사전 검토하며 승인된 비식별 데이터만 사용한다.
+- 빠른 검사부터 실행하고 비용 높은 API 및 전체 빌드는 필요한 범위에 제한한다. 실패·timeout을 성공으로 숨기지 않는다. CI 필수 검증과 배포 승인·복구 절차를 우회하지 않는다.
+- 운영 데이터 변경, 마이그레이션, 데이터 삭제, 외부 전송, 강제 푸시, 병합 및 배포는 별도 승인 없이 수행하지 않는다.
+
+## 8. GitHub 협업
+
+- 기존 팀 브랜치/커밋/PR 규칙을 먼저 확인한다. 확인되지 않은 AI 표기 방식은 강제하지 않는다.
+- Issue: 문제/영향 → 재현·baseline → 가설·대안 → 실험 계획 → 완료 기준.
+- PR: 변경 목적 → 실제 호출 흐름/계약 영향 → baseline SHA vs candidate SHA → 테스트·벤치마크 → 원본 근거 → trade-off·미검증 사항.
+- 실험 자료와 로그는 재현 가능하게 보존하되 비밀·실제 회의 데이터·대용량 원본은 승인된 저장소/접근 제어를 사용한다. 원본 결과와 요약을 연결한다.
+- 보호 브랜치 직접 푸시·기록 삭제·강제 푸시·임의 브랜치 삭제를 하지 않는다.
 
-## 1. Project Overview
+## 9. 작업 완료 보고 (필수 형식)
 
-NodeXR is an XR collaborative design system in which user utterances are converted into graph nodes, image-generation inputs, 2D assets, and 3D assets.
+- 문제 및 사용자 영향 / 원인(확인된 사실과 가설 구분)
+- 수정 내용 / 주요 파일 / 실제 호출 흐름 / API·DB 계약 영향
+- 비교 조건: baseline/candidate SHA, 데이터셋·표본 수, 환경, 모델·설정, 반복 수, 원본 위치
 
-The backend is built with:
+| 지표(단위·방향) | Baseline | After | 변화(절대/상대) | 판정 |
+|---|---:|---:|---:|---|
+| 주 지표 | 미측정 | 미측정 | — | 미검증 |
+| 가드레일 | 미측정 | 미측정 | — | 미검증 |
 
-* FastAPI
-* SQLAlchemy
-* PostgreSQL with pgvector
-* WebSocket
-* MinIO
-* OpenAI and Gemini APIs
-* Alembic
+- 실행 명령·통과/실패·실험 ID / 미실행 검사와 이유 / 잔여 위험·채택 여부
+- 포트폴리오 후보: 문제 → 기술적 선택 → 검증된 결과 → 한계, 증거 링크. 실제 성과가 없으면 작성 보류.
 
-The graph domain contains nodes and edges used by both REST APIs and WebSocket events.
-
-A graph mutation can affect:
-
-1. nodes
-2. edges
-3. descendant nodes
-4. graph snapshots
-5. image-generation inputs
-6. WebSocket events
-
-Do not treat graph operations as isolated CRUD operations.
-
----
-
-## 2. Current Application Structure
-
-The main backend source code is under `app`.
-
-```text
-app
-├── ai
-│   └── prompts
-│       └── keyword_prompt.py
-├── alembic
-│   ├── env.py
-│   ├── script.py.mako
-│   └── versions
-├── alembic.ini
-├── api
-│   ├── feature.py
-│   ├── generation.py
-│   ├── history.py
-│   ├── room.py
-│   ├── utterance.py
-│   └── ws_room_event.py
-├── converter
-│   └── graph_converter.py
-├── core
-│   ├── config.py
-│   ├── logger.py
-│   ├── minio.py
-│   ├── performance.py
-│   ├── response
-│   │   ├── code.py
-│   │   ├── exception_handler.py
-│   │   ├── exceptions.py
-│   │   ├── response.py
-│   │   ├── ws_exception_handler.py
-│   │   ├── ws_exceptions.py
-│   │   └── ws_response.py
-│   ├── security.py
-│   ├── startup.py
-│   ├── validators.py
-│   └── ws_utils.py
-├── db
-│   ├── base.py
-│   ├── init_db.py
-│   └── session.py
-├── main.py
-├── model
-│   ├── __init__.py
-│   ├── agent.py
-│   ├── asset.py
-│   ├── enum.py
-│   ├── feature.py
-│   ├── graph.py
-│   ├── memory.py
-│   ├── reference.py
-│   └── room.py
-├── repository
-│   ├── asset_repository.py
-│   ├── feature_repository.py
-│   ├── graph_repository.py
-│   ├── room_repository.py
-│   └── utterance_repository.py
-├── schema
-│   ├── feature
-│   │   ├── request.py
-│   │   └── response.py
-│   ├── generation
-│   │   ├── generation_result.py
-│   │   ├── node_keyword_response.py
-│   │   ├── request.py
-│   │   └── ws_event_generation_payload.py
-│   ├── graph
-│   │   ├── response.py
-│   │   ├── ws_event_edge_payload.py
-│   │   └── ws_event_node_payload.py
-│   ├── guide
-│   ├── history
-│   │   ├── request.py
-│   │   └── response.py
-│   ├── room
-│   │   ├── request.py
-│   │   └── response.py
-│   ├── utterance
-│   │   ├── request.py
-│   │   └── ws_event_utterance_payload.py
-│   └── websocket
-│       └── ws_event.py
-└── service
-    ├── agent
-    ├── feature
-    │   └── feature_service.py
-    ├── generation
-    │   ├── feature_prompt_context_builder.py
-    │   ├── feature_prompt_generation_service.py
-    │   ├── gemini_image_client.py
-    │   ├── image_2d_feature_generation_service.py
-    │   ├── image_2d_generation_service.py
-    │   ├── minio_asset_storage.py
-    │   ├── model_3d_generation_service.py
-    │   ├── openai_prompt_client.py
-    │   ├── prompt_context_builder.py
-    │   └── prompt_generation_service.py
-    ├── graph
-    │   ├── graph_build_service.py
-    │   └── graph_interaction_service.py
-    ├── history
-    │   └── history_service.py
-    ├── room
-    │   └── room_service.py
-    ├── utterance
-    │   ├── auto_utterance_service.py
-    │   ├── button_utterance_service.py
-    │   ├── embedding_service.py
-    │   ├── keyword_service.py
-    │   └── text_preprocess_service.py
-    └── websocket
-        └── connection_manager.py
-```
-
-Preserve this structure unless a requested feature clearly requires a new file.
-
-Do not introduce a completely new architectural layer without explaining why the existing structure cannot support the feature.
-
----
-
-## 3. Required Inspection Before Editing
-
-Before modifying code, inspect the relevant existing implementation.
-
-For graph-related work, inspect at minimum:
-
-* `app/model/graph.py`
-* `app/model/enum.py`
-* `app/repository/graph_repository.py`
-* `app/service/graph/graph_build_service.py`
-* `app/service/graph/graph_interaction_service.py`
-* `app/api/ws_room_event.py`
-* `app/schema/graph/response.py`
-* `app/schema/graph/ws_event_node_payload.py`
-* `app/schema/graph/ws_event_edge_payload.py`
-* `app/schema/websocket/ws_event.py`
-* `app/converter/graph_converter.py`
-
-For room validation or authorization, inspect:
-
-* `app/model/room.py`
-* `app/repository/room_repository.py`
-* `app/service/room/room_service.py`
-* `app/api/room.py`
-* `app/core/security.py`
-* `app/core/validators.py`
-
-For API response and error handling, inspect:
-
-* `app/core/response/code.py`
-* `app/core/response/response.py`
-* `app/core/response/exceptions.py`
-* `app/core/response/exception_handler.py`
-* `app/core/response/ws_exceptions.py`
-* `app/core/response/ws_exception_handler.py`
-* `app/core/response/ws_response.py`
-
-For database and transaction conventions, inspect:
-
-* `app/db/session.py`
-* `app/db/base.py`
-* existing service and repository methods that call `flush`, `commit`, `refresh`, or `rollback`
-
-Do not assume class names, method names, schemas, enum values, or database columns before inspecting the actual code.
-
----
-
-## 4. Architecture Responsibilities
-
-Follow the existing separation between API, service, repository, schema, model, and converter code.
-
-### `app/api`
-
-API modules are responsible for:
-
-* declaring routes
-* receiving HTTP or WebSocket requests
-* parsing request schemas
-* injecting dependencies
-* invoking services
-* returning project-standard responses
-
-Do not place SQLAlchemy queries or graph mutation business logic directly in API modules.
-
-REST graph APIs should be added to an existing appropriate API module or a narrowly scoped new module under `app/api`.
-
-Do not put REST CRUD logic inside `ws_room_event.py`.
-
-### `app/service`
-
-Service modules are responsible for:
-
-* business validation
-* transaction orchestration
-* coordinating multiple repository operations
-* graph mutation workflows
-* graph snapshot rebuilding
-* coordinating WebSocket event publication
-* coordinating external clients when required
-
-Graph mutation logic should primarily be implemented or reused under:
-
-```text
-app/service/graph
-```
-
-Before creating a new graph service, determine whether the behavior belongs in:
-
-* `graph_build_service.py`
-* `graph_interaction_service.py`
-
-If neither file has an appropriate responsibility, create a narrowly scoped service under `app/service/graph`.
-
-Do not create duplicate REST-only and WebSocket-only implementations of the same graph mutation.
-
-### `app/repository`
-
-Repository modules are responsible for:
-
-* SQLAlchemy queries
-* entity lookup
-* persistence operations
-* active and deleted-state filtering
-* node and edge lookup
-* descendant lookup
-
-Graph persistence belongs in:
-
-```text
-app/repository/graph_repository.py
-```
-
-Reuse existing repository methods where possible.
-
-Do not create a separate repository for Part Nodes unless Part Nodes use a truly separate persistence model.
-
-Do not construct HTTP responses or WebSocket messages in repository methods.
-
-### `app/schema`
-
-Pydantic request and response schemas belong under `app/schema`.
-
-Graph-related REST schemas should normally be added under:
-
-```text
-app/schema/graph
-```
-
-Keep these concerns separate:
-
-* REST request schemas
-* REST response schemas
-* WebSocket event payload schemas
-
-Do not reuse a WebSocket payload schema as a REST request schema merely because the fields are similar.
-
-### `app/model`
-
-SQLAlchemy models and domain enums belong under:
-
-```text
-app/model
-```
-
-Graph entities belong in or should reuse:
-
-* `app/model/graph.py`
-* `app/model/enum.py`
-
-Do not create a new `part_nodes` table when Part Nodes are represented by the existing graph node model and node type enum.
-
-### `app/converter`
-
-Entity-to-schema and graph conversion logic should reuse or extend:
-
-```text
-app/converter/graph_converter.py
-```
-
-Do not duplicate substantial conversion logic inside routers or services.
-
----
-
-## 5. Graph Domain Rules
-
-The graph is the source of truth for nodes and edges.
-
-Part Nodes, Property Nodes, and root-level nodes must use the existing graph persistence model and enum definitions.
-
-### Node rules
-
-* Reuse the existing Node ORM model.
-* Reuse the existing node type enum.
-* A Part Node must use the existing `PART` type or its actual equivalent in `app/model/enum.py`.
-* Do not create a separate Part Node ORM model unless one already exists.
-* Validate that a node belongs to the requested room.
-* Normal read APIs must not return soft-deleted nodes.
-* Use UUID identifiers according to current project conventions.
-* Use timezone-aware UTC timestamps if timestamps are created in application code.
-* Do not allow clients to arbitrarily change immutable fields such as node ID, room ID, or node type.
-* PATCH operations must modify only fields explicitly supplied by the request.
-
-### Edge rules
-
-* Reuse the existing Edge ORM model.
-* Preserve the parent-child relationship requested by the client.
-* Validate that both endpoints belong to the same room.
-* Validate that both endpoints are active.
-* Preserve the intended edge label semantics.
-* Do not repurpose the edge label to store `used_in_generation`.
-* Do not create duplicate edges unless the existing domain explicitly permits them.
-
-### Parent rules
-
-Before attaching a Part Node to a parent node, validate:
-
-* the room exists and is active
-* the parent node exists and is active
-* the parent node belongs to the room
-* the parent node type is allowed to own the requested child type
-* the relationship does not violate existing graph constraints
-
-Do not infer valid parent types without inspecting the current graph logic.
-
-### Deletion rules
-
-* Use soft deletion.
-* Do not hard-delete graph nodes or edges unless explicitly requested.
-* Reuse the existing descendant-deletion behavior.
-* Reuse the existing connected-edge deletion behavior.
-* A deleted parent must not leave active descendant nodes or active connected edges when current project policy requires cascade soft deletion.
-* Repeated deletion requests must follow the existing idempotency or error convention.
-* Normal retrieval methods must exclude deleted entities.
-
----
-
-## 6. Graph Snapshot Rules
-
-After a successful graph mutation, determine whether the current architecture requires rebuilding or persisting a graph snapshot.
-
-Inspect and reuse:
-
-```text
-app/service/graph/graph_build_service.py
-```
-
-Do not implement another independent snapshot builder.
-
-The graph snapshot must be built from the graph state stored in the database.
-
-When handling Part Node and Property Node relationships:
-
-* preserve the current `used_in_generation` calculation
-* ensure that Property Node generation state is reflected in its required parent nodes
-* do not modify edge labels to represent generation state
-* do not rely on client-side highlighting rules as database state
-* preserve the database relationships exactly as requested
-
-Snapshot generation must not silently use stale in-memory node or edge collections after database changes.
-
-Use `flush` before snapshot queries when required by the existing transaction pattern.
-
----
-
-## 7. REST and WebSocket Integration
-
-The project currently receives graph interaction events through:
-
-```text
-app/api/ws_room_event.py
-```
-
-WebSocket connection management is implemented in:
-
-```text
-app/service/websocket/connection_manager.py
-```
-
-WebSocket event schemas are under:
-
-```text
-app/schema/websocket
-app/schema/graph
-app/schema/generation
-app/schema/utterance
-```
-
-REST and WebSocket entry points must not contain separate implementations of the same graph mutation.
-
-The preferred flow is:
-
-```text
-REST API ────────────────┐
-                         ├── Graph interaction service
-WebSocket event handler ─┘
-                                  │
-                                  ├── Graph repository
-                                  ├── Graph snapshot builder
-                                  └── WebSocket event publication
-```
-
-When implementing REST-based graph CRUD:
-
-* reuse graph mutation services used by WebSocket handlers when possible
-* extract shared service methods when substantial logic currently exists directly inside `ws_room_event.py`
-* do not copy and paste WebSocket mutation logic into a REST router
-* do not make a REST service call the WebSocket router
-* do not make a WebSocket handler call an HTTP endpoint
-* both entry points should call a shared service layer
-
-Do not add a new WebSocket event type unless explicitly requested.
-
-When an existing WebSocket event type already represents a REST mutation, reuse its existing schema and publication path only where semantically appropriate.
-
-REST request schemas and WebSocket event schemas must remain distinct.
-
----
-
-## 8. Part Node CRUD Rules
-
-When implementing Part Node CRUD APIs, follow these requirements.
-
-### Create
-
-The create flow should normally perform:
-
-1. validate the room
-2. validate the requesting user or existing authorization context
-3. validate the parent node
-4. validate room ownership of the parent node
-5. validate the parent-child type relationship
-6. create a Node using the existing PART node type
-7. create the requested parent-child Edge
-8. flush graph changes
-9. rebuild or persist the graph snapshot if required
-10. publish the appropriate existing WebSocket event if required
-11. commit according to the existing transaction convention
-12. return the project-standard API response
-
-Node creation and required Edge creation must be atomic.
-
-A request must not succeed with a Node created but its required Edge missing.
-
-### Read
-
-The read flow must:
-
-* retrieve only active nodes
-* validate the room
-* validate that the node belongs to the room
-* validate that the node is a Part Node
-* reject or hide soft-deleted nodes according to current API conventions
-* return a response schema under `app/schema/graph`
-
-### Update
-
-Use PATCH semantics unless the existing API conventions require another method.
-
-The update flow must:
-
-* validate the room
-* retrieve an active Part Node
-* validate room ownership
-* update only explicitly supplied mutable fields
-* reject node type changes
-* reject room ID changes
-* reject node ID changes
-* rebuild the graph snapshot if graph-visible data changed
-* publish the appropriate existing WebSocket event if required
-* commit atomically
-
-Do not overwrite omitted fields with `None`.
-
-### Delete
-
-The delete flow must:
-
-* validate the room
-* retrieve the active Part Node
-* validate room ownership
-* apply the existing soft-delete policy
-* process descendant nodes according to the current graph policy
-* soft-delete connected edges according to the current graph policy
-* rebuild the graph snapshot
-* publish the appropriate existing WebSocket event if required
-* commit atomically
-
-Do not implement deletion by directly calling `db.delete`.
-
----
-
-## 9. Transaction Rules
-
-Graph mutations must be atomic.
-
-A failed operation must not leave states such as:
-
-* Part Node created without its parent Edge
-* active Edge connected to a deleted node
-* parent deleted while required descendants remain active
-* graph data committed while snapshot rebuilding failed
-* REST mutation committed while required event preparation failed
-* only part of a descendant tree deleted
-
-Follow the transaction convention already used by the project.
-
-Before adding transaction code, inspect whether commits are currently owned by:
-
-* API modules
-* services
-* repository methods
-
-Prefer service-level transaction orchestration for multi-step graph mutations.
-
-Avoid adding arbitrary `commit()` calls inside repository methods.
-
-Use these operations intentionally:
-
-* `flush()` when following queries must observe pending changes
-* `refresh()` when database-generated values are needed
-* `commit()` at the established transaction boundary
-* `rollback()` through the existing exception-handling convention
-
-Do not catch broad exceptions merely to log and continue.
-
----
-
-## 10. API Response and Error Rules
-
-Reuse the project response system under:
-
-```text
-app/core/response
-```
-
-Inspect and follow:
-
-* `code.py`
-* `response.py`
-* `exceptions.py`
-* `exception_handler.py`
-
-For WebSocket errors, inspect and follow:
-
-* `ws_exceptions.py`
-* `ws_exception_handler.py`
-* `ws_response.py`
-
-Requirements:
-
-* reuse `ResponseCode` or the actual equivalent
-* reuse the existing success response wrapper
-* use project exception classes
-* do not return arbitrary dictionaries when an existing response format is available
-* do not expose raw database exceptions
-* do not mix HTTP exceptions and WebSocket exceptions
-* preserve the current error-code and HTTP-status mapping
-* preserve existing logging conventions
-
-Do not invent new response formats for Part Node APIs.
-
-If a new response code is required, add it consistently to the existing response system rather than embedding strings in the router.
-
----
-
-## 11. Logging and Performance Rules
-
-Reuse:
-
-```text
-app/core/logger.py
-app/core/performance.py
-```
-
-Do not replace the logging system with `print`.
-
-Log enough context to diagnose failures, including applicable identifiers such as:
-
-* room ID
-* user ID
-* node ID
-* parent node ID
-* event type
-
-Do not log:
-
-* API keys
-* access tokens
-* secrets
-* complete sensitive request contents
-* unnecessary embedding vectors
-
-Preserve existing performance instrumentation when modifying instrumented API or service flows.
-
----
-
-## 12. Database Migration Rules
-
-Alembic files are under:
-
-```text
-app/alembic
-```
-
-Do not create an Alembic migration for a Part Node CRUD feature when the existing Node and Edge tables already support the feature.
-
-Create a migration only when a real schema change is required.
-
-Before generating a migration:
-
-1. inspect the existing graph model
-2. inspect existing migrations
-3. verify that the requested behavior cannot be represented by current columns
-4. explain the required schema change
-
-Do not modify existing migration history unnecessarily.
-
----
-
-## 13. External AI and Generation Rules
-
-Graph CRUD must not trigger OpenAI, Gemini, MinIO, 2D generation, or 3D generation unless explicitly required by the feature.
-
-Relevant modules include:
-
-```text
-app/service/generation
-app/ai/prompts
-app/core/minio.py
-```
-
-Do not introduce an external API call into basic Part Node CRUD without a clear existing requirement.
-
-Preserve the separation between:
-
-* graph persistence
-* prompt context construction
-* prompt generation
-* image generation
-* asset storage
-* 3D model generation
-
----
-
-## 14. Scope Control
-
-For every task:
-
-* make the smallest coherent change
-* preserve current directory structure
-* preserve current import paths
-* preserve current naming conventions
-* preserve current API contracts unless explicitly changing them
-* do not reorganize unrelated files
-* do not rename public classes or functions unnecessarily
-* do not rewrite working modules merely for style
-* do not add an unnecessary framework or dependency
-* do not apply broad formatting changes
-* do not modify unrelated generation, utterance, room, history, or feature flows
-* do not modify Unity or XR client code during a backend-only task
-
-A new file is acceptable when it has a clear responsibility that does not fit an existing file.
-
-Before adding a new abstraction, explain:
-
-* what duplication or coupling it removes
-* which existing callers will use it
-* why an existing service cannot reasonably own the behavior
-
----
-
-## 15. Testing Rules
-
-Before writing tests, discover the existing test structure and framework.
-
-Do not assume a test directory or fixture name that has not been inspected.
-
-Inspect available configuration such as:
-
-* `pyproject.toml`
-* `pytest.ini`
-* `requirements.txt`
-* `requirements-dev.txt`
-* `Makefile`
-* `README.md`
-* Docker configuration
-* GitHub Actions workflows
-* existing test files
-
-For Part Node CRUD, cover at minimum:
-
-1. Part Node creation succeeds
-2. required parent Edge is created
-3. Node and Edge belong to the requested room
-4. nonexistent room is rejected
-5. nonexistent parent node is rejected
-6. soft-deleted parent node is rejected
-7. parent node from another room is rejected
-8. invalid parent type is rejected when constrained by the domain
-9. Part Node retrieval succeeds
-10. a non-Part Node cannot be retrieved through a Part Node-specific API
-11. soft-deleted Part Nodes are not returned
-12. PATCH updates only supplied fields
-13. immutable fields cannot be updated
-14. Part Node deletion performs soft deletion
-15. connected edges are soft-deleted
-16. required descendant nodes are soft-deleted
-17. graph snapshot is updated after creation
-18. graph snapshot is updated after modification
-19. graph snapshot is updated after deletion
-20. intermediate failure rolls back the complete graph mutation
-
-Where relevant, also verify that the expected existing WebSocket event is published exactly once.
-
-Do not use real OpenAI, Gemini, MinIO, or external network calls in CRUD unit tests.
-
----
-
-## 16. Verification Commands
-
-Do not invent commands without checking the repository configuration.
-
-Discover the correct commands for:
-
-* application startup
-* unit tests
-* integration tests
-* linting
-* formatting
-* type checking
-* Alembic validation
-
-Run the most relevant available checks after modification.
-
-If a command cannot be run, report:
-
-* the exact command attempted
-* the failure reason
-* whether the failure is caused by code, dependencies, infrastructure, or missing configuration
-
-Do not report a test as passed unless it was actually executed successfully.
-
----
-
-## 17. Required Workflow for Codex
-
-For nontrivial features, use this order.
-
-### Step 1: Inspect
-
-Read the relevant model, enum, repository, service, schema, API, converter, and response files.
-
-### Step 2: Report the current flow
-
-Before changing code, identify:
-
-* current request entry point
-* service call chain
-* repository methods
-* transaction boundary
-* snapshot update point
-* WebSocket publication point
-* reusable code
-* likely duplicated logic
-
-### Step 3: Propose a narrow implementation plan
-
-List:
-
-* files to modify
-* files to create
-* existing methods to reuse
-* any logic to extract
-* transaction strategy
-* tests to add
-
-### Step 4: Implement
-
-Make the smallest coherent implementation that satisfies the requirements.
-
-### Step 5: Verify
-
-Run relevant tests and static checks.
-
-### Step 6: Report
-
-Provide a concise completion report.
-
----
-
-## 18. Completion Report Format
-
-After completing a task, report the following.
-
-### Files changed
-
-For each file:
-
-* path
-* purpose of the change
-
-### Implementation flow
-
-Describe the actual call flow, for example:
-
-```text
-HTTP request
-→ API router
-→ graph interaction service
-→ room and graph validation
-→ graph repository
-→ snapshot builder
-→ WebSocket event publication
-→ transaction commit
-→ HTTP response
-```
-
-Use actual class and method names from the implementation.
-
-### API contracts
-
-For each endpoint, provide:
-
-* HTTP method
-* path
-* request body
-* response body
-* major error cases
-
-### Verification
-
-Report:
-
-* commands executed
-* tests passed
-* tests failed
-* checks not executed and why
-
-### Remaining assumptions
-
-Explicitly identify any domain rules that could not be confirmed from the repository.
-
----
-
-## 19. Prohibited Changes
-
-Unless explicitly requested, do not:
-
-* create a `part_nodes` table
-* create a Part Node ORM model separate from the graph Node model
-* hard-delete nodes or edges
-* place SQLAlchemy queries directly in API modules
-* duplicate graph mutation logic between REST and WebSocket
-* use edge labels as `used_in_generation`
-* replace the existing response system
-* invent new WebSocket event types
-* add external AI calls to CRUD operations
-* alter unrelated import paths
-* move existing modules to new directories
-* perform repository-wide formatting
-* change public API contracts
-* claim tests were run when they were not
+정량 검증이 정말 적용되지 않는 문서 변경 등은 그 이유만 간단히 명시한다. 미검증 고도화는 구현 완료와 성과 검증 완료를 구분해 보고한다.

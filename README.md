@@ -1,124 +1,90 @@
 # NodeXR FastAPI Server
 
-XR 협업 회의에서 발생하는 발화를 Agentic AI가 구조화하고, semantic memory와 node graph로 연결하는 AI 협업 백엔드 서버입니다.
+NodeXR은 사물 제작·디자인 회의에서 발생하는 아이디어, 결정사항, 제약조건과 논쟁점을 XR 공간에서 공유하고 회의 맥락을 다시 활용하도록 돕는 AI 협업 서비스다. 이 저장소는 발화·노드 그래프·Semantic Memory·AI 가이드 및 2D/3D 생성의 백엔드 처리를 담당한다.
 
-## 1. Problem
+## 주요 기능
 
-XR 회의에서는 아이디어, 결정사항, 제약조건, 논쟁점이 빠르게 흘러가지만 회의 후 맥락이 사라지기 쉽습니다. NodeXR은 회의 발화를 실시간으로 수집하고, AI Agent가 이를 구조화해 팀이 다시 활용할 수 있는 지식으로 저장합니다.
+아래는 `develop` 브랜치의 README 및 확인한 코드에 근거한 서버 기능이다. 실제 배포·Unity 화면 동작·정량 성능을 모두 확인했다는 의미는 아니다.
 
-## 2. Key Features
+- Room/User/RoomMember 기반 협업 세션 및 발화 수집
+- 실시간 발화 정규화·임베딩·Topic 배정 및 다중 trigger 기반 Realtime Agent
+- 과거 결정·제약·갈등 근거 검색, Memory Guard, Topic Drift 관련 가이드
+- 5분 주기 Reflection Batch: 미처리 발화/그래프 이벤트를 Design Fact, Semantic Memory, Topic 요약으로 구조화
+- Node/Edge 변경, Graph Snapshot 및 History 관리
+- 2D 이미지·3D 모델 생성 요청과 비동기 완료 이벤트, MinIO 자산 저장
+- 회의 리포트 생성 및 조회 API
 
-- Room / User / RoomMember 기반 XR 협업 세션 관리
-- Utterance 수집 및 semantic memory 구조화
-- Design facts, Decisions, Constraints, Conflicts 기반 회의 맥락 저장
-- 트리거 워드 기반 기능 요청 : 2D, 3D 생성 요청 / 결정, 제약 근거 요청 / 갈등 찬반 근거 요청
-- 발화 가이드 : Topic Drift, 논리적 모순 발생 시
-- Node graph 생성 및 수정 이벤트 처리
-- 2D/3D AI generation을 통한 의견 시각화
-- Node graph 히스토리 조회
-  
-## 3. Tech Stack
-- Backend: FastAPI, Pydantic, SQLAlchemy, Alembic
-- AI: LangChain, OpenAI, Google GenAI, MeshyAI, sentence-transformers, 
-- DB: PostgreSQL, pgvector
-- Storage: MinIO
-- Infra: Docker, Docker Compose
-- Realtime: WebSocket
-  
-## 4. Architecture
-<img width="322" height="233" alt="Screenshot 2026-05-22 at 11 22 05" src="https://github.com/user-attachments/assets/3e019e70-234e-4cd8-8afc-5cb39c238638" />
+## 기술 스택
 
-## 5. ERD
-<img width="757" height="594" alt="Screenshot 2026-05-31 at 14 05 06" src="https://github.com/user-attachments/assets/b6538fc6-efe1-42da-adf8-6cdf9bd5fc5f" />
+| 영역 | 기술 |
+|---|---|
+| XR Client | Unity, Photon (프로젝트 구성) |
+| Backend | Python 3.11(Docker 기준), FastAPI, Pydantic, SQLAlchemy, Alembic |
+| Agent/AI | LangChain, LangGraph, OpenAI, Google GenAI, Meshy, Sentence-Transformers |
+| Storage | PostgreSQL 16 + pgvector, MinIO |
+| Realtime | WebSocket |
+| Infra/Observability | Docker Compose, LangSmith(선택), 기존 performance tracker |
 
-## 6. WebSocket Events
+## Architecture
 
-| Direction | Event | Description |
-|---|---|---|
-| Client → Server | UTTERANCE_CREATE | 회의 발화 생성 |
-| Client → Server | NODE_MOVE | 노드 위치 변경 |
-| Client → Server | NODE_TEXT_UPDATE | 노드 텍스트 수정 |
-| Client → Server | NODE_DELETE | 노드 삭제 |
-| Server → Request Client | GRAPH_UPDATED | 요청한 클라이언트의 그래프 처리 결과 |
-| Server → Request Client | AGENT_GUIDE | AI Agent 가이드 전달 |
-| Server → Request Client | 2D_GENERATED | 2D 생성 완료 (`job_id` 포함) |
-| Server → Request Client | 3D_GENERATED | 3D 생성 완료 (`job_id` 포함) |
-| Server → Request Client | ERROR | 에러 이벤트 (확보된 경우 `job_id` 포함) |
-
-## 7. Swagger
-
-## 8. Realtime Agent Hot Path
-
-Unity sends an `UTTERANCE_CREATE` event to `/ws/rooms/event`. The server normalizes
-and embeds the utterance, persists it, routes it to an ACTIVE topic with pgvector
-cosine similarity, updates the topic centroid, and then invokes the short-lived
-`RealtimeAgentGraph`.
-
-The graph uses LangChain structured output for multi-trigger classification and
-Memory Guard judgement. Rationale and conflict recall are grounded in Top-K
-`semantic_memories` / `design_facts` retrieval plus SQLAlchemy relationship and
-source-utterance traversal. Independent trigger branches run in parallel. 2D/3D
-generation is only enqueued through the existing generation services; the graph
-does not wait for the external generation job to finish.
-
-Realtime tuning variables:
-
-```dotenv
-TOPIC_SIMILARITY_THRESHOLD=0.75
-AGENT_RETRIEVAL_TOP_K=5
-MEMORY_GUARD_ALERT_THRESHOLD=0.8
-AGENT_LLM_MODEL=gpt-4.1-mini
-AGENT_LLM_TIMEOUT_SECONDS=10
+```mermaid
+flowchart TD
+    U[Unity / Photon] -->|REST / WebSocket| API[FastAPI]
+    API --> P[발화 정규화 및 임베딩]
+    P --> T[Topic routing 및 발화 저장]
+    T --> R[RealtimeAgentGraph]
+    R --> Q[근거 검색 / Memory Guard]
+    R --> J[2D / 3D 생성 요청]
+    R --> W[WebSocket 응답]
+    W --> U
+    T --> DB[(PostgreSQL / pgvector)]
+    Q --> DB
+    DB --> B[ReflectionBatchGraph - 기본 5분]
+    B --> DB
+    J --> AI[OpenAI / Gemini / Meshy]
+    J --> S[(MinIO)]
+    J --> W
+    API --> G[Graph / Snapshot / History / Report]
+    G --> DB
 ```
 
-LangSmith tracing is optional. When it is disabled or the variables are absent,
-the realtime flow continues without exporting traces.
+첨부된 기존 아키텍처 구상과 현재 코드의 모델은 구분한다. 확인한 `embedding_service.py`는 `jhgan/ko-sroberta-multitask`를 사용하며, 메모리 ORM의 대표 벡터는 768차원이다. 모델 전환은 검증 후 반영한다. 기존 README의 Topic threshold 예시 0.75와 현재 설정 기본값 0.25에는 차이가 있다.
 
-```dotenv
-LANGSMITH_TRACING=true
-LANGSMITH_API_KEY=
-LANGSMITH_PROJECT=NodeXR-realtime-agent
-# Optional for self-hosted LangSmith
-LANGSMITH_ENDPOINT=
-```
+## 빠른 시작
 
-The trace tree includes `RealtimeUtteranceHotPath`, `embedding`,
-`topic_routing`, `RealtimeAgentGraph`, `classify_triggers`, the selected nested
-subgraphs and their retrieval/LLM nodes, and `persist_and_notify`. Trace metadata
-contains IDs and graph names, not a duplicate of the full utterance text.
-
-## 9. Reflection Batch Cold Path
-
-The application lifespan starts a five-minute Reflection scheduler. It selects
-`NOREFLECT` utterances and graph events whose `processed_at` is null; selection is
-not limited to the latest five minutes. A PostgreSQL advisory lock prevents two
-workers from reflecting the same room concurrently.
-
-`ReflectionBatchGraph` retrieves topic-scoped facts and memories, analyzes the
-batch with structured output, validates provenance and relationship rules,
-performs vector-first fact deduplication, proposes semantic memories and changed
-topic summaries, then delegates all writes to one service transaction. Utterances
-become `REFLECT` and graph events receive `processed_at` only after every fact,
-link, memory, and topic write succeeds.
-
-```dotenv
-REFLECTION_BATCH_ENABLED=true
-REFLECTION_BATCH_INTERVAL_SECONDS=300
-REFLECTION_BATCH_MAX_UTTERANCES=200
-REFLECTION_BATCH_MAX_GRAPH_EVENTS=200
-REFLECTION_FACT_TOP_K=100
-REFLECTION_MEMORY_TOP_K=50
-BATCH_FACT_MIN_CONFIDENCE=0.65
-BATCH_LINK_MIN_CONFIDENCE=0.65
-FACT_DEDUP_SIMILARITY_THRESHOLD=0.82
-```
-
-The batch reuses `AGENT_LLM_MODEL`, `AGENT_LLM_TIMEOUT_SECONDS`, and the existing
-LangSmith project. Traces are distinguished with `reflection-batch` and
-`cold-path` tags.
-
-Apply the Reflection tracking migration before enabling the scheduler:
+실행 전 [개발 안내](docs/DEVELOPMENT.md)에서 필수 환경 변수를 확인하고 로컬 테스트용 `.env`를 준비한다. 아래는 기존 Docker 설정과 README에서 확인한 구성에 따른 명령이며 이 문서 작성 시 실제 서버 기동은 수행하지 않았다.
 
 ```bash
-PYTHONPATH=. alembic -c app/alembic.ini upgrade head
+docker compose up -d postgres minio
+docker compose build backend
+docker compose run --rm backend python -m alembic -c app/alembic.ini upgrade head
+docker compose up -d backend
+curl http://localhost:8000/
 ```
+
+- API 문서: `http://localhost:8000/docs`
+- 정상 응답 예: `{"message":"NodeXR server running"}`
+- WebSocket: `/ws/rooms/event` (payload·권한은 실제 스키마 참고)
+- MinIO console: `http://localhost:9001` (로컬 전용)
+
+## 기술 고도화 및 검증
+
+현행 시스템의 실제 문제를 baseline으로 측정하고, 대안 비교를 통해 정확도·검색 품질·응답 지연·비용·안정성을 개선한다. 아래는 연구 후보이며 구현 또는 성과를 보장하지 않는다.
+
+- 발화 의도 분류, Topic routing/Drift 개선
+- NLI·시간적 맥락 기반 논리적 모순 탐지 및 근거 검색
+- Hybrid Search, reranking, 벡터 인덱스 비교
+- 알림 정책 최적화, 실시간/배치 Memory trade-off
+- 회의 시뮬레이션·replay 및 Agent 평가 자동화
+
+기존 Topic threshold 실측은 [측정 기록](docs/topic-threshold-measurement.md)에 있다. 검증된 성과 및 한계는 [포트폴리오 성과 관리](docs/PORTFOLIO.md)에 정리한다. 신규 수치가 확인되지 않으면 임의로 기재하지 않는다.
+
+## 문서
+
+- [AI 작업 지침](AGENTS.md)
+- [개발·배포 안내](docs/DEVELOPMENT.md)
+- [도메인·데이터 규칙](docs/DOMAIN_RULES.md)
+- [사용자 안내](docs/USER_GUIDE.md)
+- [실험 및 정량 평가](docs/EVALUATION.md)
+- [포트폴리오 성과 관리](docs/PORTFOLIO.md)
+- 진행 중인 결정과 작업은 GitHub Issue/PR에서 관리한다.
