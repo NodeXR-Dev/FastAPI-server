@@ -16,7 +16,6 @@ from app.core.response.exceptions import (
 )
 from app.db.session import SessionLocal
 from app.model.enum import UtteranceState
-from app.model.graph import Node
 from app.schema.utterance.request import CreateNodeUtteranceRequest
 from app.schema.graph.response import NodeGraphResponse
 
@@ -79,10 +78,10 @@ class ButtonUtteranceService:
             parent_node_text: str | None = None
 
             if request.parent_node_id is not None:
-                parent_node = (
-                    db.query(Node)
-                    .filter(Node.node_id == request.parent_node_id)
-                    .first()
+                parent_node = self.graph_repository.find_active_node_by_id(
+                    db=db,
+                    room_id=request.room_id,
+                    node_id=request.parent_node_id,
                 )
 
                 if parent_node is None:

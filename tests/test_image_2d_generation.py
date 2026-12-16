@@ -462,28 +462,25 @@ def test_generate_2d_snapshot_is_included_in_graph_history():
     asset_id = uuid4()
     repository = Mock()
     repository.find_history_snapshots_by_room_id.return_value = [
-        (
-            SimpleNamespace(event_type=GraphEventType.GENERATE_2D),
-            SimpleNamespace(
-                graph_snapshot_id=snapshot_id,
-                version=7,
-                snapshot_data={
-                    "graph_version": 7,
-                    "_generation_context": {
-                        "topic": "internal",
-                        "features": [],
-                        "connections": [],
-                    },
-                    "core_2d_image": {
-                        "asset_id": str(asset_id),
-                        "image_url": "https://assets.example/generated.png",
-                        "mime_type": "image/png",
-                        "width": 1024,
-                        "height": 1024,
-                    },
-                    "sub_graphs": [],
+        SimpleNamespace(
+            graph_snapshot_id=snapshot_id,
+            version=7,
+            snapshot_data={
+                "graph_version": 7,
+                "_generation_context": {
+                    "topic": "internal",
+                    "features": [],
+                    "connections": [],
                 },
-            ),
+                "core_2d_image": {
+                    "asset_id": str(asset_id),
+                    "image_url": "https://assets.example/generated.png",
+                    "mime_type": "image/png",
+                    "width": 1024,
+                    "height": 1024,
+                },
+                "sub_graphs": [],
+            },
         )
     ]
     service = HistoryService(graph_repository=repository)
