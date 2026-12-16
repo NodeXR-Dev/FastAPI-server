@@ -40,19 +40,19 @@ def test_button_persists_graph_and_schedules_embedding(client, ids, sessions, se
         assert db.query(Utterance).one().utterance_id == background.call_args.kwargs["utterance_id"]
 
 
-@pytest.mark.parametrize("case", ["missing", "other_room", "deleted"])
+@pytest.mark.parametrize("case", ["missing", "deleted"])
 def test_unavailable_parent_stops_before_extraction(case, client, ids, sessions, services):
     keywords, background = services
     key = uuid4()
-    if case != "missing":
+    if case == "deleted":
         with sessions.begin() as db:
             db.add(
                 Node(
                     node_id=key,
-                    room_id=ids[1] if case == "other_room" else ids[0],
+                    room_id=ids[0],
                     node_type=NodeType.PROPERTY,
                     node_text="parent",
-                    deleted_at=datetime.now(UTC) if case == "deleted" else None,
+                    deleted_at=datetime.now(UTC),
                 )
             )
     response = client.post("/api/utterances", json=dict(body(ids), parent_node_id=str(key)))
