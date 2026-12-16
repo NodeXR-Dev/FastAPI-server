@@ -27,6 +27,8 @@ NodeXR은 사물 제작·디자인 회의에서 발생하는 아이디어, 결�
 
 ## Architecture
 
+아래 그림은 현재 서버의 호출 흐름이다. [Agent 최종 설계](docs/DEVELOPMENT.md#agent-최종-설계)에서 실시간 판단과 5분 배치의 역할, 검색 승인 기준, 결정 변경과 2D·3D 생성 중단 흐름을 확인할 수 있다.
+
 ```mermaid
 flowchart TD
     U[Unity / Photon] -->|REST / WebSocket| API[FastAPI]
