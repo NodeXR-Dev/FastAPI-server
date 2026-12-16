@@ -160,7 +160,7 @@ flowchart TD
 | 검사 | 명령/방법 | 상태 |
 |---|---|---|
 | Python syntax | `python -m compileall -q app` | 사용 가능 후보, 작성 시 미실행 |
-| 단위/통합/E2E | 현재 테스트 디렉터리·의존성·CI를 찾아 실제 명령 확정 | 확인 전 pytest 설정·통과 수를 단정하지 않음 |
+| 단위/통합 | `bash scripts/test_regression.sh tests` | 신규 REST·WS 시나리오만 실행하려면 마지막 인자를 `tests/regression`으로 바꾼다. |
 | Topic threshold | `DB_ECHO=False PYTHONPATH=. venv/bin/python scripts/sweep_topic_threshold.py` | 기존 측정 문서에 기록된 명령, 이번 미실행 |
 | Migration | `PYTHONPATH=. alembic -c app/alembic.ini upgrade head` | README에 기록, 격리 DB에서 검증 |
 | Build | `docker compose build backend` | Dockerfile/Compose 기반, 이번 미실행 |
@@ -175,6 +175,12 @@ flowchart TD
 - DB migration은 모델과 기존 Alembic revision을 확인해 새 revision으로 관리한다. 운영 DB에 바로 적용하지 않는다. backup/restore 검증 및 다운타임/rollback 범위를 명시한다.
 - 임베딩 모델 변경 시 vector dimension, model version, normalization, cosine distance, 인덱스 및 재임베딩 절차를 검증한다. 현재 `EMBEDDING_DIM`과 ORM 불일치가 실제 오류인지 별도 재현할 것.
 - WS event 및 REST schema는 Unity 계약을 확인하고 필요 시 이전 버전 호환 경로를 마련한다. 동일 room 및 데이터 권한, graph snapshot consistency를 회귀 검증한다.
+
+### 회귀 테스트 실행 환경
+
+Python 3.12 가상환경에서 `python -m pip install -r requirements.txt pytest==9.2.0`을 실행한다. CPU 환경에서는 먼저 워크플로와 동일하게 CPU용 torch를 설치한다. 테스트 스크립트는 더미 키를 사용하고 모델 다운로드와 LangSmith 추적을 끈다.
+
+로컬 기본값은 테스트별 임시 SQLite다. `.github/workflows/regression.yml`은 develop, main 대상 PR에서 PostgreSQL 16과 pgvector를 띄우고 `NODEXR_CI_POSTGRES=1`로 테스트별 스키마를 사용한다. 실패해도 JUnit XML을 업로드한다. 실패 재현에는 `bash scripts/test_regression.sh tests/regression -k unavailable_parent`처럼 pytest 인자를 붙인다. Unity 기기, 실제 모델 출력, MinIO 네트워크 동작은 별도 검증 대상이다.
 
 ## 6. CI/CD, 배포 및 장애 대응
 
