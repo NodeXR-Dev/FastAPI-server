@@ -55,7 +55,7 @@ class ResponseCode(str, Enum):
     ROOM202 = "ROOM202" # 회의실 상세 정보 조회 성공
     ROOM203 = "ROOM203" # 회의실 최초 입장 성공
     ROOM204 = "ROOM204" # 회의실 재입장 성공
-    ROOM205 = "ROON205" # 회의실 퇴장 성공
+    ROOM205 = "ROOM205" # 회의실 퇴장 성공
     
     ROOM400 = "ROOM400"  # 잘못된 회의실 요청
     ROOM401 = "ROOM401"  # 회의실 비밀번호 불일치

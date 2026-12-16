@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.model import Edge, GraphEvent, GraphSnapshot, Node
+from app.service.graph.graph_interaction_service import GraphInteractionService
 from app.service.websocket.connection_manager import room_ws_manager
 
 
@@ -99,4 +100,51 @@ def test_bad_position_is_client_error_and_rolls_back(client, ids, sessions):
         ack(ws, ids, "WS_CONNECT")
     with sessions() as db:
         assert db.query(Node).count() == db.query(GraphSnapshot).count() == 0
-    assert error["payload"]["code"] in {"GRAPH400", "WS400"}
+    assert error["payload"]["code"] == "WS400"
+
+
+@pytest.mark.parametrize(
+    ("kind", "payload", "code"),
+    [
+        ("NODE_DELETE", {}, "WS400"),
+        ("NODE_DELETE", {"node_id": "invalid"}, "WS400"),
+        ("NODE_DELETE", {"node_id": str(uuid4())}, "WS404"),
+        ("EDGE_DELETE", {"edge_id": str(uuid4())}, "WS404"),
+    ],
+)
+def test_graph_error_preserves_job_and_connection(client, ids, kind, payload, code):
+    with client.websocket_connect("/ws/rooms/event") as ws:
+        job = send(ws, ids, kind, **payload)
+        event = ws.receive_json()
+        assert event["event_type"] == "ERROR"
+        assert event["job_id"] == job
+        assert event["payload"]["failed_event_type"] == kind
+        assert event["payload"]["code"] == code
+        ack(ws, ids, "WS_CONNECT")
+
+
+def test_duplicate_edge_is_conflict_without_extra_event(client, ids, sessions):
+    with client.websocket_connect("/ws/rooms/event") as ws:
+        part = ack(ws, ids, "NODE_CREATE", node_text="seat", node_type="PART", position=[0, 0, 0])
+        prop = ack(ws, ids, "NODE_CREATE", node_text="blue", position=[1, 2, 3])
+        edge = {"from_node_id": part["node_id"], "to_node_id": prop["node_id"]}
+        ack(ws, ids, "EDGE_CREATE", **edge)
+        job = send(ws, ids, "EDGE_CREATE", **edge)
+        error = ws.receive_json()
+        assert error["job_id"] == job
+        assert error["payload"]["code"] == "WS409"
+    with sessions() as db:
+        assert db.query(Edge).count() == 1
+        assert db.query(GraphEvent).count() == db.query(GraphSnapshot).count() == 3
+
+
+def test_internal_value_error_still_returns_ws500(client, ids, monkeypatch):
+    async def fail(self, **kwargs):
+        raise ValueError("internal failure")
+
+    monkeypatch.setattr(GraphInteractionService, "_handle_node_move", fail)
+    with client.websocket_connect("/ws/rooms/event") as ws:
+        job = send(ws, ids, "NODE_MOVE", node_id=str(uuid4()), position=[1, 2, 3])
+        error = ws.receive_json()
+        assert error["job_id"] == job
+        assert error["payload"]["code"] == "WS500"

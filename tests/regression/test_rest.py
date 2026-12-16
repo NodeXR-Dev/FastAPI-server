@@ -74,6 +74,10 @@ def test_invalid_text_returns_json_error(client, path, body):
     assert response.status_code == 422
     assert response.json()["code"] == "COMMON422"
     assert response.json()["isSuccess"] is False
+    error = response.json()["result"][0]
+    assert error["loc"][0] == "body"
+    assert error["type"] and error["msg"]
+    assert "ctx" not in error and "input" not in error
 
 
 def test_features_are_room_scoped_and_delete_is_persistent(client, sessions, ids):
@@ -130,12 +134,20 @@ def test_history_includes_eventless_snapshots_in_time_order(client, sessions, id
     ]
 
 
-def test_history_null_version_uses_snapshot_version(client, sessions, ids):
+@pytest.mark.parametrize(
+    ("data", "version", "expected"),
+    [
+        ('{"graph_version":null}', 7, 7),
+        ('{"graph_version":null}', None, 1),
+        ('{"graph_version":0}', 7, 0),
+    ],
+)
+def test_history_version_priority(client, sessions, ids, data, version, expected):
     room, _, _ = ids
     with sessions.begin() as db:
-        db.add(GraphSnapshot(room_id=room, version=7, snapshot_data='{"graph_version":null}'))
+        db.add(GraphSnapshot(room_id=room, version=version, snapshot_data=data))
     result = success(client.get(f"/api/history/{room}"), "HISTORY200")
-    assert result["history"][0]["graph_version"] == 7
+    assert result["history"][0]["graph_version"] == expected
 
 
 def test_latest_3d_after_reconnect_filters_room_and_type(client, sessions, ids):

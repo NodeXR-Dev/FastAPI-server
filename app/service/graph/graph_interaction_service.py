@@ -12,6 +12,18 @@ from app.service.generation.minio_asset_storage import MinioAssetStorage
 logger = get_logger(__name__)
 
 
+class GraphInputError(ValueError):
+    """Invalid graph event payload."""
+
+
+class GraphConflictError(ValueError):
+    """Mutation conflicts with the current graph."""
+
+
+class GraphNotFoundError(ValueError):
+    """The requested node or edge is unavailable."""
+
+
 class GraphInteractionService:
 
     def __init__(
@@ -106,7 +118,7 @@ class GraphInteractionService:
                 node_id=node_id,
             )
             if self._node_type_value(node) == NodeType.REFERENCE.value:
-                raise ValueError(
+                raise GraphConflictError(
                     "[GRAPH409] REFERENCE node text must be managed by the reference workflow"
                 )
             before_text = node.node_text
@@ -291,7 +303,7 @@ class GraphInteractionService:
                 )
                 return None
 
-            raise ValueError(
+            raise GraphInputError(
                 f"[GRAPH400] Unsupported graph interaction event_type: {event_type}"
             )
 
@@ -343,14 +355,14 @@ class GraphInteractionService:
         ).strip()
 
         if not node_text:
-            raise ValueError("[GRAPH400] node_text must not be blank")
+            raise GraphInputError("[GRAPH400] node_text must not be blank")
 
         x, y, z = self._parse_position_payload(payload=payload)
         requested_node_type = self._parse_optional_node_type(payload=payload)
         node_type = requested_node_type or NodeType.PROPERTY
 
         if node_type == NodeType.REFERENCE:
-            raise ValueError(
+            raise GraphConflictError(
                 "[GRAPH409] REFERENCE nodes must be created through POST /api/references/generate"
             )
 
@@ -373,7 +385,7 @@ class GraphInteractionService:
             resolved_sub_graph_id = parent_node.sub_graph_id
 
             if sub_graph_id is not None and sub_graph_id != resolved_sub_graph_id:
-                raise ValueError(
+                raise GraphInputError(
                     "[GRAPH400] sub_graph_id does not match parent_node's sub_graph_id"
                 )
 
@@ -552,7 +564,7 @@ class GraphInteractionService:
         ).strip()
 
         if not text:
-            raise ValueError("[GRAPH400] node text must not be blank")
+            raise GraphInputError("[GRAPH400] node text must not be blank")
 
         self.update_node_text(
             room_id=room_id,
@@ -610,7 +622,7 @@ class GraphInteractionService:
         )
 
         if from_node_id == to_node_id:
-            raise ValueError(
+            raise GraphInputError(
                 "[GRAPH400] from_node_id and to_node_id must be different"
             )
 
@@ -637,7 +649,7 @@ class GraphInteractionService:
         )
 
         if existing_edge is not None:
-            raise ValueError(
+            raise GraphConflictError(
                 f"[GRAPH409] Edge already exists: edge_id={existing_edge.edge_id}"
             )
 
@@ -844,7 +856,7 @@ class GraphInteractionService:
         )
 
         if node is None:
-            raise ValueError(
+            raise GraphNotFoundError(
                 f"[NODE404] Node not found or already deleted: node_id={node_id}"
             )
 
@@ -863,7 +875,7 @@ class GraphInteractionService:
         )
 
         if edge is None:
-            raise ValueError(
+            raise GraphNotFoundError(
                 f"[EDGE404] Edge not found or already deleted: edge_id={edge_id}"
             )
 
@@ -883,7 +895,7 @@ class GraphInteractionService:
             and to_type == NodeType.PROPERTY.value
         )
         if to_type == NodeType.REFERENCE.value:
-            raise ValueError(
+            raise GraphConflictError(
                 "[GRAPH409] REFERENCE edges must be created through POST /api/references/generate"
             )
 
@@ -891,7 +903,7 @@ class GraphInteractionService:
             return
 
         if from_node.sub_graph_id != to_node.sub_graph_id:
-            raise ValueError(
+            raise GraphConflictError(
                 "[GRAPH409] Cannot create non PART-PROPERTY edge between nodes in different sub_graphs"
             )
 
@@ -1050,7 +1062,7 @@ class GraphInteractionService:
         try:
             return UUID(str(value))
         except (TypeError, ValueError):
-            raise ValueError(
+            raise GraphInputError(
                 f"[GRAPH400] Invalid UUID field: {key}={payload.get(key)}"
             )
 
@@ -1061,12 +1073,12 @@ class GraphInteractionService:
         key: str,
     ) -> UUID:
         if key not in payload:
-            raise ValueError(f"[GRAPH400] Missing required field: {key}")
+            raise GraphInputError(f"[GRAPH400] Missing required field: {key}")
 
         try:
             return UUID(str(payload[key]))
         except (TypeError, ValueError):
-            raise ValueError(
+            raise GraphInputError(
                 f"[GRAPH400] Invalid UUID field: {key}={payload.get(key)}"
             )
 
@@ -1086,7 +1098,7 @@ class GraphInteractionService:
             try:
                 return NodeType[str(value)]
             except KeyError:
-                raise ValueError(f"[GRAPH400] Invalid node_type: {value}")
+                raise GraphInputError(f"[GRAPH400] Invalid node_type: {value}")
 
     def _parse_position_payload(
         self,
@@ -1096,12 +1108,12 @@ class GraphInteractionService:
         position = payload.get("position")
 
         if not isinstance(position, list) or len(position) != 3:
-            raise ValueError("[GRAPH400] Field must be array of length 3: position")
+            raise GraphInputError("[GRAPH400] Field must be array of length 3: position")
 
         try:
             return float(position[0]), float(position[1]), float(position[2])
         except (TypeError, ValueError):
-            raise ValueError(
+            raise GraphInputError(
                 f"[GRAPH400] Position values must be numbers: position={position}"
             )
 
@@ -1112,12 +1124,12 @@ class GraphInteractionService:
         key: str,
     ) -> dict:
         if key not in payload:
-            raise ValueError(f"[GRAPH400] Missing required field: {key}")
+            raise GraphInputError(f"[GRAPH400] Missing required field: {key}")
 
         value = payload[key]
 
         if not isinstance(value, dict):
-            raise ValueError(f"[GRAPH400] Field must be object: {key}")
+            raise GraphInputError(f"[GRAPH400] Field must be object: {key}")
 
         return value
 
@@ -1128,12 +1140,12 @@ class GraphInteractionService:
         key: str,
     ) -> str:
         if key not in payload:
-            raise ValueError(f"[GRAPH400] Missing required field: {key}")
+            raise GraphInputError(f"[GRAPH400] Missing required field: {key}")
 
         value = payload[key]
 
         if value is None:
-            raise ValueError(f"[GRAPH400] Field must not be null: {key}")
+            raise GraphInputError(f"[GRAPH400] Field must not be null: {key}")
 
         return str(value)
 
@@ -1157,12 +1169,12 @@ class GraphInteractionService:
         key: str,
     ) -> float:
         if key not in data:
-            raise ValueError(f"[GRAPH400] Missing required position field: {key}")
+            raise GraphInputError(f"[GRAPH400] Missing required position field: {key}")
 
         try:
             return float(data[key])
         except (TypeError, ValueError):
-            raise ValueError(
+            raise GraphInputError(
                 f"[GRAPH400] Position field must be number: {key}={data.get(key)}"
             )
 

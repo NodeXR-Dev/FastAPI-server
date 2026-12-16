@@ -24,7 +24,12 @@ from app.core.ws_utils import (
     ws_db_session,
 )
 from app.schema.websocket.ws_event import WSEvent
-from app.service.graph.graph_interaction_service import GraphInteractionService
+from app.service.graph.graph_interaction_service import (
+    GraphConflictError,
+    GraphInputError,
+    GraphInteractionService,
+    GraphNotFoundError,
+)
 from app.service.utterance.auto_utterance_service import AutoUtteranceService
 from app.service.websocket.connection_manager import room_ws_manager
 
@@ -275,12 +280,23 @@ async def handle_graph_interaction(
     if event.job_id is not None and "job_id" not in payload:
         payload["job_id"] = event.job_id
 
-    ack_payload = await service.handle_graph_interaction(
-        event_type=event.event_type,
-        room_id=event.room_id,
-        user_id=user_id,
-        payload=payload,
-    )
+    try:
+        ack_payload = await service.handle_graph_interaction(
+            event_type=event.event_type,
+            room_id=event.room_id,
+            user_id=user_id,
+            payload=payload,
+        )
+    except GraphInputError as exc:
+        raise WSBadRequestException(detail=str(exc)) from exc
+    except GraphNotFoundError as exc:
+        raise WSNotFoundException(
+            message="노드 또는 엣지를 찾을 수 없습니다.", detail=str(exc)
+        ) from exc
+    except GraphConflictError as exc:
+        raise WSConflictException(
+            message="현재 그래프 상태에서 요청을 처리할 수 없습니다.", detail=str(exc)
+        ) from exc
 
     logger.info(
         "[graph_interaction_saved] room_id=%s | user_id=%s | event_type=%s",

@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 from fastapi import Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -49,18 +51,23 @@ async def validation_exception_handler(
     request: Request,
     exc: RequestValidationError,
 ):
+    # Pydantic ctx can contain exceptions, and input can contain raw request data.
+    errors = [
+        {key: error[key] for key in ("type", "loc", "msg") if key in error}
+        for error in exc.errors()
+    ]
     logger.warning(
-        "[ValidationError] path=%s | errors=%s",
+        "[ValidationError] path=%s | fields=%s",
         request.url.path,
-        exc.errors(),
+        [error.get("loc") for error in errors],
     )
 
     return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
         content=error_response(
             code=ResponseCode.COMMON422,
             message="요청값 검증에 실패했습니다.",
-            result=exc.errors(),
+            result=errors,
         ),
     )
 

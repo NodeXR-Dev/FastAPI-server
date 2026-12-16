@@ -42,7 +42,7 @@ class HistoryService:
             history_item.pop("room_id", None)
             history_item.pop("_generation_context", None)
 
-            if "graph_version" not in history_item:
+            if history_item.get("graph_version") is None:
                 # version 은 nullable 이라 비어 있으면 순번으로 채운다.
                 # 클라 타임라인이 이 값을 눈금 라벨로 쓰므로 null 이면 안 된다.
                 history_item["graph_version"] = (
