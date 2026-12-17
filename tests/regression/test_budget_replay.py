@@ -8,16 +8,19 @@ from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
 from time import perf_counter
-from uuid import uuid4
+from unittest.mock import AsyncMock
+from uuid import UUID, uuid4
 
 import pytest
 from langsmith import tracing_context
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.api import ws_room_event
 from app.core.config import settings
 from app.model import Base
-from scripts.meeting_replay.budget import BudgetMeeting
+from app.service.websocket.connection_manager import RoomConnectionManager
+from scripts.meeting_replay.budget import ROOM, USERS, BudgetMeeting
 from scripts.meeting_replay.runner import Event, first_failure, replay, write_results
 from scripts.run_middle_school_invention_meeting import (
     ScenarioStep,
@@ -106,8 +109,13 @@ def compare(rows, labels):
     return cases
 
 
-@pytest.mark.skipif(os.getenv("NODEXR_CI_POSTGRES") != "1", reason="requires test pgvector")
-def test_budget_replay_detects_first_divergence(monkeypatch):
+pytestmark = pytest.mark.skipif(
+    os.getenv("NODEXR_CI_POSTGRES") != "1", reason="requires test pgvector"
+)
+
+
+@pytest.fixture(autouse=True)
+def fixed_settings(monkeypatch):
     for key, value in {
         "AGENT_ASYNC_DISPATCH_ENABLED": False,
         "AGENT_WAKE_WORD_REQUIRED": True,
@@ -122,6 +130,9 @@ def test_budget_replay_detects_first_divergence(monkeypatch):
         "LANGSMITH_TRACING": False,
     }.items():
         monkeypatch.setattr(settings, key, value)
+
+
+def test_budget_replay_detects_first_divergence():
     events_data = (DATA / "budget.json").read_bytes()
     events = [Event(**item) for item in json.loads(events_data)]
     fingerprints = []
@@ -177,3 +188,53 @@ def test_budget_replay_detects_first_divergence(monkeypatch):
         assert all(case["candidate"] == case["injected"] for case in cases)
         assert cases[0]["baseline"] is None
     assert len(set(fingerprints)) == 1
+
+
+@pytest.mark.parametrize("broadcast", [False, True])
+def test_budget_guide_delivery_to_same_room_once(monkeypatch, broadcast):
+    manager = RoomConnectionManager()
+    monkeypatch.setattr(ws_room_event, "room_ws_manager", manager)
+    monkeypatch.setattr(settings, "ROOM_EVENT_BROADCAST_ENABLED", broadcast)
+    timeline = [Event(**item) for item in json.loads((DATA / "budget.json").read_bytes())]
+
+    async def run(sessions):
+        meeting = BudgetMeeting(sessions)
+        try:
+            rows = await replay(timeline, meeting.dispatch)
+            assert not any(row["error"] for row in rows)
+            events = meeting.last_events
+            assert [e["event_type"] for e in events] == ["UTTERANCE_CREATED", "AGENT_GUIDE"]
+            speaker = timeline[-1].actor
+            sockets = {name: AsyncMock() for name in [*USERS, "other"]}
+            for name, socket in sockets.items():
+                await manager.connect(
+                    room_id=UUID(int=5) if name == "other" else ROOM,
+                    user_id=USERS.get(name, UUID(int=6)),
+                    websocket=socket,
+                )
+
+            def received():
+                return {
+                    name: [call.args[0] for call in socket.send_json.await_args_list]
+                    for name, socket in sockets.items()
+                }
+
+            expected = {
+                name: deepcopy(events) if name == speaker or (broadcast and name in USERS) else []
+                for name in sockets
+            }
+            await ws_room_event.send_server_events(websocket=sockets[speaker], server_events=events)
+            # Corrupt the captured trace only. A future deduplicating sender should still pass.
+            at_ms = timeline[-1].at_ms
+            delivery = {"at_ms": at_ms, "error": None, "observed": received()}
+            label = {"at_ms": at_ms, **expected}
+            assert first_failure([delivery], [label]) is None
+            for name in (speaker, "other"):
+                corrupted = deepcopy(delivery)
+                corrupted["observed"][name].append(events[-1])
+                assert first_failure([corrupted], [label]) == f"0.{name}"
+        finally:
+            await meeting.close()
+
+    with isolated_sessions() as sessions, tracing_context(enabled=False):
+        asyncio.run(run(sessions))

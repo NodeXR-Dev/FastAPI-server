@@ -253,6 +253,7 @@ class BudgetMeeting:
             await asyncio.gather(self.worker, return_exceptions=True)
 
     async def _submit(self, index, event):
+        self.last_events = []
         self.agent.last = None
         with self.sessions() as db:
             events = await AutoUtteranceService(
@@ -264,6 +265,7 @@ class BudgetMeeting:
                 user_id=USERS[event.actor],
                 payload={"utterance": event.text},
             )
+        self.last_events = events
         state = self.agent.last
         if (
             not state
@@ -273,6 +275,8 @@ class BudgetMeeting:
             raise RuntimeError("realtime path failed")
         if any(UUID(str(e["room_id"])) != ROOM for e in events):
             raise ValueError("wrong room")
+        if any(UUID(str(e["user_id"])) != USERS[event.actor] for e in events):
+            raise ValueError("wrong speaker")
         created = next(e["payload"] for e in events if e["event_type"] == "UTTERANCE_CREATED")
         if (
             UUID(str(created["utterance_id"])) != state["utterance_id"]

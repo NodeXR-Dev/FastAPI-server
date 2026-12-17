@@ -58,6 +58,7 @@ NODEXR_CI_POSTGRES=1 bash scripts/test_regression.sh tests/test_meeting_replay.p
 - [서비스 연결](../scripts/meeting_replay/budget.py)은 실제 AutoUtteranceService, RealtimeAgentGraph, GraphInteractionService, ReflectionScheduler.run_once 및 PostgreSQL 검색과 저장을 실행한다. 외부 모델은 고정 응답으로 대체한다. 배치가 입력을 읽은 뒤 다음 발화를 커밋하고 배치를 재개한다. 다른 방에는 같은 벡터의 제약을 둔다.
 - [회귀 검사](../tests/regression/test_budget_replay.py)는 배치가 읽은 예산 10,000원과 이후 방장이 발화한 12,000원을 구분한다. 전자는 현행 배치의 저장 기준이다. 후자는 #83의 최신성 비교용으로 별도 집계하며 방장 승인 API는 호출하지 않는다. 고정 Guard 응답으로 실제 오경고율을 추정할 수 없다.
 - 결과는 `artifacts/meeting-replay/run-{1,2,3}/trace.json`과 `cases.csv`에 저장한다. 최초 불일치 위치는 0부터 시작하는 이벤트 번호와 필드명이다. 관측 기록의 9개 필드를 하나씩 바꿔 기존 필수 Fact 유형과 가이드 검사에 대조한다. 기준은 오류 9종 검출과 위치 일치, 정상 오판 0건, 시간과 임의 ID를 제외한 상태 해시 3회 일치다. [초기 실행 원본](results/nx-e09-budget-v1.json)에 개발 중 실패한 대역 2건도 분리했다.
+- WebSocket 검사는 마지막 발화에서 생성된 응답과 가이드를 실제 `send_server_events`와 연결 관리자에 전달한다. 소켓만 대역으로 교체한다. 브로드캐스트를 끄면 요청자만, 켜면 같은 방 3명만 이벤트별 1회씩 받아야 한다. 요청자 중복과 다른 방 수신을 관측값에 따로 주입해 최초 불일치 수신자를 검사한다. 이 두 검사는 초기 9종 실험과 분리한다.
 - [검색 승인 및 생성 중단 검사](../scripts/meeting_replay/contracts.py)는 합성 상태 기록을 검사한다. 기존 Agent 생성 어댑터의 작업 ID 전달 여부는 JUnit의 `job_id_present`로 측정한다. 취소 API, 실제 사용자 권한, 외부 서비스 및 Unity 연동은 별도 검증이 필요하다.
 
 ### 추가 시나리오 및 평가 원칙
