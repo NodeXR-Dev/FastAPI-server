@@ -44,7 +44,23 @@
 
 ## 3. Meeting Simulation Environment / Replay
 
-시뮬레이션 환경은 향후 구축할 평가 인프라다. 실제 회의와 동등한 성과 증명 도구로 취급하지 않는다.
+### NX-E09 고정 응답 회귀
+
+[선반 예산 시나리오](../tests/fixtures/meeting_replay/budget.json)는 한국어 합성 개발용 회의 1건이다. 3명이 315초 동안 발화 6개와 부품 생성, 배치 시작 및 종료를 진행한다. [기대 상태](../tests/fixtures/meeting_replay/budget.labels.json)는 입력과 분리했다. 사람이 검수하기 전까지 모델 품질 평가나 학습에는 사용하지 않는다.
+
+테스트 전용 로컬 PostgreSQL과 pgvector가 필요하다. [기존 CI](../.github/workflows/regression.yml)와 같은 127.0.0.1:5432의 test DB에서 test 계정으로만 실행한다. 실행마다 임시 스키마를 만들고 정리한다. 환경 변수가 없으면 DB 재생을 건너뛰고 단위 검사만 실행한다.
+
+```bash
+NODEXR_CI_POSTGRES=1 bash scripts/test_regression.sh tests/test_meeting_replay.py tests/regression/test_budget_replay.py --junitxml=regression.xml
+```
+
+- [재생기](../scripts/meeting_replay/runner.py)는 현재 이벤트만 순서대로 넘긴다. 같은 시각에는 파일 순서를 따른다. 가상 시각은 입력 순서를 정하며 DB 서버 시각은 바꾸지 않는다. 단계별 처리 시간에는 관측용 DB 조회가 포함된다. 실패와 시간 초과도 기록한다.
+- [서비스 연결](../scripts/meeting_replay/budget.py)은 실제 AutoUtteranceService, RealtimeAgentGraph, GraphInteractionService, ReflectionScheduler.run_once 및 PostgreSQL 검색과 저장을 실행한다. 외부 모델은 고정 응답으로 대체한다. 배치가 입력을 읽은 뒤 다음 발화를 커밋하고 배치를 재개한다. 다른 방에는 같은 벡터의 제약을 둔다.
+- [회귀 검사](../tests/regression/test_budget_replay.py)는 배치가 읽은 예산 10,000원과 이후 방장이 발화한 12,000원을 구분한다. 전자는 현행 배치의 저장 기준이다. 후자는 #83의 최신성 비교용으로 별도 집계하며 방장 승인 API는 호출하지 않는다. 고정 Guard 응답으로 실제 오경고율을 추정할 수 없다.
+- 결과는 `artifacts/meeting-replay/run-{1,2,3}/trace.json`과 `cases.csv`에 저장한다. 최초 불일치 위치는 0부터 시작하는 이벤트 번호와 필드명이다. 관측 기록의 9개 필드를 하나씩 바꿔 기존 필수 Fact 유형과 가이드 검사에 대조한다. 기준은 오류 9종 검출과 위치 일치, 정상 오판 0건, 시간과 임의 ID를 제외한 상태 해시 3회 일치다. [초기 실행 원본](results/nx-e09-budget-v1.json)에 개발 중 실패한 대역 2건도 분리했다.
+- [검색 승인 및 생성 중단 검사](../scripts/meeting_replay/contracts.py)는 합성 상태 기록을 검사한다. 기존 Agent 생성 어댑터의 작업 ID 전달 여부는 JUnit의 `job_id_present`로 측정한다. 취소 API, 실제 사용자 권한, 외부 서비스 및 Unity 연동은 별도 검증이 필요하다.
+
+### 추가 시나리오 및 평가 원칙
 
 - **Fixture**: 회의별 ID, 발화별 timestamp/순서, speaker role, text, intent/trigger, topic label, 전환 지점, fact 상태/근거, 기대 alert와 graph event를 저장한다. 정답은 Agent 입력으로 전달하지 않는다.
 - **Scenario**: 단일/다주제, 짧은 맞장구, 반복·복귀, 모순 vs 의견차, 결정 변경, 조건/단위/숫자 변경, 장시간 미해결 갈등, 무관 근거, 기억 지연, 다양한 발화 속도·동시 room·재접속, API 실패를 포함한다.

@@ -44,5 +44,7 @@ jobs:
         if: always()
         with:
           name: regression-results
-          path: regression.xml
+          path: |
+            regression.xml
+            artifacts/meeting-replay/
           if-no-files-found: warn
