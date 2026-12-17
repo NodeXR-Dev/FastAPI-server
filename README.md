@@ -85,6 +85,7 @@ curl http://localhost:8000/
 
 - [AI 작업 지침](AGENTS.md)
 - [개발·배포 안내](docs/DEVELOPMENT.md)
+- [코드 컨벤션](docs/CODE_CONVENTIONS.md)
 - [도메인·데이터 규칙](docs/DOMAIN_RULES.md)
 - [사용자 안내](docs/USER_GUIDE.md)
 - [실험 및 정량 평가](docs/EVALUATION.md)

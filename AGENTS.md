@@ -15,6 +15,7 @@
 |---|---|
 | `README.md` | 서비스 개요, 기술 스택, 실제 기능, 시작 방법 |
 | `docs/DEVELOPMENT.md` | 구조·실행·테스트·배포·장애 대응 |
+| [docs/CODE_CONVENTIONS.md](docs/CODE_CONVENTIONS.md) | 디렉토리별 역할, 파일명, 주석, 코드 리뷰 기준 |
 | `docs/DOMAIN_RULES.md` | 데이터 정의, 불변조건, Agent·Graph 계약 |
 | `docs/USER_GUIDE.md` | 확인된 사용자 흐름과 제한 |
 | `docs/EVALUATION.md` | 정량 검증 방법, 공통 데이터셋·지표·실험 규칙 |
