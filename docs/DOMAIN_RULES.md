@@ -70,7 +70,7 @@
 
 - Node/Edge는 기존 ORM·enum·repository를 재사용한다. Part Node 별도 모델/테이블을 만들지 않는다. 모든 endpoint는 같은 room에 속하고 active 상태여야 한다.
 - parent-child type 규칙 및 edge label의 기존 의미를 유지한다. 중복 edge, 임의 node type/ID/room 변경을 금지한다. `used_in_generation`은 edge label로 표현하지 않는다.
-- Part Node 생성은 parent 검증 → Node와 required Edge 원자적 저장 → 필요 snapshot/이벤트 준비 → 기존 transaction 경계 순서의 책임을 보존한다.
+- [파트 노드 생성](../app/service/graph/part_node_service.py)은 부모와 서브그래프가 없는 독립 `NodeType.PART`를 만든다. 노드, 스냅샷, 이벤트를 한 트랜잭션으로 저장한다. 이후 PROPERTY와 연결할 때 해당 서브그래프에 편입한다([회귀 사례](../tests/test_part_node_api.py)).
 - 읽기: active + 해당 room + 실제 Part 타입. PATCH: 전달한 mutable 필드만 변경하고 생략 필드를 null로 덮어쓰지 않는다. 삭제: 기존 soft-delete 및 descendant/connected edge cascade 규칙 적용.
 - mutation 후 DB 기반 snapshot을 기존 builder로 생성하고, pending 변경 조회에 필요한 flush를 수행한다. Property의 생성 상태와 필요한 부모 반영을 기존 규칙대로 유지한다.
 - Node/Edge/required snapshot은 중간 실패 시 원자적으로 rollback한다. 이벤트 준비/전달 시점은 기존 구현을 확인하고 유령 이벤트·누락·중복 방지를 별도로 검증한다. DB transaction이 네트워크 전달까지 원자적으로 보장한다고 가정하지 않는다.
