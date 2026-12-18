@@ -4,23 +4,20 @@ import asyncio
 import hashlib
 import json
 import os
-from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
 from time import perf_counter
 from unittest.mock import AsyncMock
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 from langsmith import tracing_context
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 
 from app.api import ws_room_event
 from app.core.config import settings
-from app.model import Base
 from app.service.websocket.connection_manager import RoomConnectionManager
 from scripts.meeting_replay.budget import ROOM, USERS, BudgetMeeting
+from scripts.meeting_replay.database import FIXED_SETTINGS, isolated_sessions
 from scripts.meeting_replay.runner import Event, first_failure, replay, write_results
 from scripts.run_middle_school_invention_meeting import (
     ScenarioStep,
@@ -29,28 +26,6 @@ from scripts.run_middle_school_invention_meeting import (
 )
 
 DATA = Path("tests/fixtures/meeting_replay")
-URL = "postgresql+psycopg://test:test@127.0.0.1:5432/test"
-
-
-@contextmanager
-def isolated_sessions():
-    # The scheduler needs its own advisory-lock connection while the next speaker commits.
-    schema = f"replay_{uuid4().hex}"
-    admin = create_engine(URL)
-    engine = create_engine(URL, connect_args={"options": f"-csearch_path={schema},public"})
-    try:
-        with admin.begin() as conn:
-            conn.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
-            conn.exec_driver_sql(f"CREATE SCHEMA {schema}")
-        try:
-            Base.metadata.create_all(engine, checkfirst=False)
-            yield sessionmaker(bind=engine, autoflush=False)
-        finally:
-            engine.dispose()
-            with admin.begin() as conn:
-                conn.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
-    finally:
-        admin.dispose()
 
 
 async def run_meeting(sessions, events):
@@ -70,7 +45,9 @@ def legacy_failure(rows):
     for i, row in enumerate(rows):
         if row["kind"] != "utterance":
             continue
-        step = ScenarioStep("", "constraint_violation" if i == 8 else "ordinary", "", "")
+        step = ScenarioStep(
+            "", "constraint_violation" if i == 8 else "ordinary", "", ""
+        )
         guides = [{"guide_type": name} for name in row["observed"]["guides"]]
         try:
             validate_step_guides(step, {"guides": guides})
@@ -116,19 +93,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(autouse=True)
 def fixed_settings(monkeypatch):
-    for key, value in {
-        "AGENT_ASYNC_DISPATCH_ENABLED": False,
-        "AGENT_WAKE_WORD_REQUIRED": True,
-        "AGENT_GUARD_GATING_MODE": "llm",
-        "TOPIC_ROUTING_MODE": "embedding",
-        "TOPIC_SIMILARITY_THRESHOLD": 0.25,
-        "AGENT_RETRIEVAL_TOP_K": 5,
-        "AGENT_RETRIEVAL_MIN_SIMILARITY": 0.0,
-        "AGENT_RETRIEVAL_FALLBACK_ENABLED": False,
-        "MEMORY_GUARD_ALERT_THRESHOLD": 0.8,
-        "BATCH_TOPIC_RESEGMENT_ENABLED": False,
-        "LANGSMITH_TRACING": False,
-    }.items():
+    for key, value in FIXED_SETTINGS.items():
         monkeypatch.setattr(settings, key, value)
 
 
@@ -150,7 +115,7 @@ def test_budget_replay_detects_first_divergence():
             ).encode()
         ).hexdigest()
         fingerprints.append(fingerprint)
-        failure = first_failure(rows, labels)
+        failure = first_failure(rows, labels, events)
         cases = [] if failure else compare(rows, labels)
         metrics = {
             method: {
@@ -195,7 +160,9 @@ def test_budget_guide_delivery_to_same_room_once(monkeypatch, broadcast):
     manager = RoomConnectionManager()
     monkeypatch.setattr(ws_room_event, "room_ws_manager", manager)
     monkeypatch.setattr(settings, "ROOM_EVENT_BROADCAST_ENABLED", broadcast)
-    timeline = [Event(**item) for item in json.loads((DATA / "budget.json").read_bytes())]
+    timeline = [
+        Event(**item) for item in json.loads((DATA / "budget.json").read_bytes())
+    ]
 
     async def run(sessions):
         meeting = BudgetMeeting(sessions)
@@ -203,7 +170,10 @@ def test_budget_guide_delivery_to_same_room_once(monkeypatch, broadcast):
             rows = await replay(timeline, meeting.dispatch)
             assert not any(row["error"] for row in rows)
             events = meeting.last_events
-            assert [e["event_type"] for e in events] == ["UTTERANCE_CREATED", "AGENT_GUIDE"]
+            assert [e["event_type"] for e in events] == [
+                "UTTERANCE_CREATED",
+                "AGENT_GUIDE",
+            ]
             speaker = timeline[-1].actor
             sockets = {name: AsyncMock() for name in [*USERS, "other"]}
             for name, socket in sockets.items():
@@ -220,10 +190,14 @@ def test_budget_guide_delivery_to_same_room_once(monkeypatch, broadcast):
                 }
 
             expected = {
-                name: deepcopy(events) if name == speaker or (broadcast and name in USERS) else []
+                name: deepcopy(events)
+                if name == speaker or (broadcast and name in USERS)
+                else []
                 for name in sockets
             }
-            await ws_room_event.send_server_events(websocket=sockets[speaker], server_events=events)
+            await ws_room_event.send_server_events(
+                websocket=sockets[speaker], server_events=events
+            )
             # Corrupt the captured trace only. A future deduplicating sender should still pass.
             at_ms = timeline[-1].at_ms
             delivery = {"at_ms": at_ms, "error": None, "observed": received()}

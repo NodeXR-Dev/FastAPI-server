@@ -23,7 +23,6 @@ from dotenv import load_dotenv
 load_dotenv(dotenv_path=".env")
 os.environ.setdefault("LANGCHAIN_CALLBACKS_BACKGROUND", "false")
 
-from langchain_community.callbacks.manager import get_openai_callback
 from sqlalchemy import select
 
 from app.core.config import settings
@@ -302,6 +301,8 @@ def pairwise_f1(truth: list[str], predicted: list[str]) -> dict:
 
 
 async def main() -> None:
+    from langchain_community.callbacks.manager import get_openai_callback
+
     with get_openai_callback() as tracker:
         await run_meeting(tracker)
 
@@ -550,4 +551,5 @@ def build_report(room_id, timeline, batch_reports, final, cost) -> str:
     return "\n".join(out)
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

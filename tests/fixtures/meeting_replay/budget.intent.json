@@ -1,0 +1,52 @@
+{
+  "0": {
+    "move": "INFORM",
+    "stance": "NEUTRAL",
+    "route": []
+  },
+  "1": {
+    "move": "DECIDE",
+    "stance": "FOR",
+    "route": [
+      "memory_guard"
+    ]
+  },
+  "3": {
+    "move": "DECIDE",
+    "stance": "FOR",
+    "route": [
+      "memory_guard"
+    ]
+  },
+  "5": {
+    "move": "DECIDE",
+    "stance": "FOR",
+    "route": [
+      "memory_guard"
+    ]
+  },
+  "7": {
+    "move": "PROPOSE",
+    "stance": "FOR",
+    "route": [
+      "memory_guard"
+    ],
+    "retrieved_budget": [
+      12000
+    ],
+    "cited_steps": []
+  },
+  "8": {
+    "move": "DECIDE",
+    "stance": "FOR",
+    "route": [
+      "memory_guard"
+    ],
+    "retrieved_budget": [
+      12000
+    ],
+    "cited_steps": [
+      5
+    ]
+  }
+}

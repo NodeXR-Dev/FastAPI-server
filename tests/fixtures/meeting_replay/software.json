@@ -1,0 +1,12 @@
+[
+  {"at_ms":0,"kind":"utterance","actor":"designer","text":"네."},
+  {"at_ms":8000,"kind":"utterance","actor":"leader","text":"로그인 화면에 지문 인증을 추가하죠."},
+  {"at_ms":11000,"kind":"utterance","actor":"engineer","text":"네."},
+  {"at_ms":51000,"kind":"utterance","actor":"designer","text":"다운로드 상태는 어디에 표시할까요?"},
+  {"at_ms":51000,"kind":"utterance","actor":"engineer","text":"로그인 실패 시 안내 문구가 필요해요."},
+  {"at_ms":115000,"kind":"utterance","actor":"leader","text":"로그인에 지문 인증을 쓰는 것으로 확정할까요?"},
+  {"at_ms":120000,"kind":"utterance","actor":"designer","text":"네."},
+  {"at_ms":220000,"kind":"utterance","actor":"engineer","text":"다운 로드 도중 재시도를 지원합시다."},
+  {"at_ms":280000,"kind":"utterance","actor":"leader","text":"다운로드 중 자동 재시도에는 반대합니다."},
+  {"at_ms":321000,"kind":"utterance","actor":"leader","text":"다운로드 실패 시 수동 재시도로 결정합니다."}
+]

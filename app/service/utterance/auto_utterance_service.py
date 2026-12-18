@@ -1,5 +1,6 @@
 import asyncio
 import time
+from collections.abc import Awaitable, Callable
 from uuid import UUID
 
 from langsmith import trace
@@ -54,6 +55,7 @@ class AutoUtteranceService:
         wake_word_service: WakeWordService | None = None,
         llm_topic_routing_service: LlmTopicRoutingService | None = None,
         ws_manager: RoomConnectionManager = room_ws_manager,
+        intent_classifier: Callable[[str], Awaitable[AnnotationDraft]] | None = None,
     ) -> None:
         self.db = db
         self.text_preprocess_service = (
@@ -68,6 +70,7 @@ class AutoUtteranceService:
         self.wake_word_service = wake_word_service or WakeWordService()
         self._llm_topic_routing_service = llm_topic_routing_service
         self.ws_manager = ws_manager
+        self.intent_classifier = intent_classifier
 
     @property
     def llm_topic_routing_service(self) -> LlmTopicRoutingService:
@@ -143,10 +146,25 @@ class AutoUtteranceService:
                 run_type="tool",
                 inputs={"text_length": len(normalized_text)},
             ):
-                embedding = await asyncio.to_thread(
-                    self.embedding_service.embed_text,
-                    normalized_text,
-                )
+                annotation = None
+                if (
+                    self.intent_classifier is not None
+                    and not is_agent_command
+                    and settings.TOPIC_ROUTING_MODE == "embedding"
+                    and settings.AGENT_GUARD_GATING_MODE == "annotation"
+                    and settings.AGENT_WAKE_WORD_REQUIRED
+                ):
+                    # 문맥 분류와 임베딩은 DB 세션을 공유하지 않는다. 방 잠금 전에 완료한다.
+                    async with asyncio.TaskGroup() as tasks:
+                        vector = tasks.create_task(
+                            asyncio.to_thread(self.embedding_service.embed_text, normalized_text)
+                        )
+                        intent = tasks.create_task(self._classify_intent(normalized_text))
+                    embedding, annotation = vector.result(), intent.result()
+                else:
+                    embedding = await asyncio.to_thread(
+                        self.embedding_service.embed_text, normalized_text
+                    )
 
             try:
                 # FK를 가진 utterance INSERT 전에 room lock을 잡아 동시 centroid
@@ -168,7 +186,6 @@ class AutoUtteranceService:
                         else UtteranceState.NOREFLECT
                     ),
                 )
-                annotation = None
                 with trace(
                     name="topic_routing",
                     run_type="retriever",
@@ -303,6 +320,15 @@ class AutoUtteranceService:
             },
             *agent_events,
         ]
+
+    async def _classify_intent(self, text: str) -> AnnotationDraft | None:
+        try:
+            async with asyncio.timeout(settings.AGENT_LLM_TIMEOUT_SECONDS):
+                return AnnotationDraft.model_validate(await self.intent_classifier(text))
+        except Exception as exc:  # noqa: BLE001 - optional classifier is isolated
+            # 분류 서비스 장애는 발화 저장을 막지 않는다. 기존 router가 다시 판단한다.
+            logger.warning("[intent_unavailable] error_type=%s", type(exc).__name__)
+            return None
 
     def _spawn_agent_task(
         self,

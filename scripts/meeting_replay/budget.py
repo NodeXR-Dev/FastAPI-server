@@ -23,6 +23,7 @@ from app.agent.schema.reflection_batch_schema import (
     SemanticMemoryProposalBundle,
     TopicSummaryProposalBundle,
 )
+from app.agent.schema.replay_schema import StepObservation
 from app.agent.subgraph.conflict_recall_graph import ConflictRecallGraph
 from app.agent.subgraph.memory_guard_graph import MemoryGuardGraph
 from app.agent.subgraph.rationale_recall_graph import RationaleRecallGraph
@@ -58,8 +59,11 @@ class FixedEmbedding:
 
 
 class FixedChat:
+    calls = 0
+
     def with_structured_output(self, schema):
         def answer(prompt):
+            self.calls += 1
             message = prompt.messages[-1].content
             if schema is GuardTriggerResult:
                 return schema(memory_guard="짜리" in message)
@@ -124,7 +128,9 @@ class PausedBatch:
                     memory_type="CONSTRAINT",
                     content=f.content,
                     source_fact_refs=[
-                        FactReference(reference_type="CANDIDATE", reference_id=f.temp_id)
+                        FactReference(
+                            reference_type="CANDIDATE", reference_id=f.temp_id
+                        )
                     ],
                 )
                 for f in prepared.facts
@@ -139,6 +145,13 @@ class PausedBatch:
                 for topic in json.loads(topic_context_json)["topics"]
             ]
         )
+
+
+class RecordedGuard(MemoryGuardGraph):
+    async def judge_violation(self, state):
+        result = await super().judge_violation(state)
+        self.last_decision = result.get("guard_result")
+        return result
 
 
 class RecordedAgent(RealtimeAgentGraph):
@@ -157,30 +170,42 @@ def unexpected_call(_):
 
 
 class BudgetMeeting:
-    def __init__(self, sessions):
+    def __init__(self, sessions, *, intent=None, embedding=None):
+        self.intent = intent
+        self.topic_steps = {}
+        self.responses = {}
         self.sessions = sessions
         self.step = 0
         self.utterance_steps = {}
         self.worker = None
         self.batch = PausedBatch()
-        self.embedding = FixedEmbedding()
-        service = ReflectionBatchService(session_factory=sessions, embedding_service=self.embedding)
+        self.embedding = embedding or FixedEmbedding()
+        service = ReflectionBatchService(
+            session_factory=sessions, embedding_service=self.embedding
+        )
         self.scheduler = ReflectionScheduler(
             session_factory=sessions,
             service=service,
             graph=ReflectionBatchGraph(service=service, node=self.batch),
         )
-        chat = FixedChat()
+        self.chat = chat = FixedChat()
         retrieval = MemoryRetrievalService(session_factory=sessions)
         offline = RunnableLambda(unexpected_call)
+        self.guard = RecordedGuard(retrieval_service=retrieval, llm=chat)
         self.agent = RecordedAgent(
             trigger_router=TriggerRouterNode(llm=chat),
-            memory_guard=MemoryGuardGraph(retrieval_service=retrieval, llm=chat),
-            rationale_recall=RationaleRecallGraph(retrieval_service=retrieval, llm=offline),
-            conflict_recall=ConflictRecallGraph(retrieval_service=retrieval, llm=offline),
+            memory_guard=self.guard,
+            rationale_recall=RationaleRecallGraph(
+                retrieval_service=retrieval, llm=offline
+            ),
+            conflict_recall=ConflictRecallGraph(
+                retrieval_service=retrieval, llm=offline
+            ),
             result_service=RealtimeAgentResultService(
                 session_factory=sessions,
-                asset_adapter=SimpleNamespace(enqueue=AsyncMock(side_effect=AssertionError)),
+                asset_adapter=SimpleNamespace(
+                    enqueue=AsyncMock(side_effect=AssertionError)
+                ),
             ),
         )
         with sessions.begin() as db:
@@ -228,14 +253,18 @@ class BudgetMeeting:
             self.worker = asyncio.create_task(self.scheduler.run_once())
             ready = asyncio.create_task(self.batch.loaded.wait())
             try:
-                await asyncio.wait([ready, self.worker], return_when=asyncio.FIRST_COMPLETED)
+                await asyncio.wait(
+                    [ready, self.worker], return_when=asyncio.FIRST_COMPLETED
+                )
                 if self.worker.done():
                     await self.worker
                     raise RuntimeError("batch returned before analysis")
             finally:
                 ready.cancel()
                 await asyncio.gather(ready, return_exceptions=True)
-            output["batch_inputs"] = sorted(self.utterance_steps[u] for u in self.batch.inputs)
+            output["batch_inputs"] = sorted(
+                self.utterance_steps[u] for u in self.batch.inputs
+            )
         elif event.kind == "batch_finish":
             if self.worker is None or self.worker.done():
                 raise ValueError("no paused batch")
@@ -245,7 +274,29 @@ class BudgetMeeting:
             output = await self._submit(index, event)
         else:
             raise ValueError("unsupported meeting event")
-        return {**output, **self._snapshot()}
+        snapshot = self._snapshot()
+        if event.kind == "utterance":
+            state = self.agent.last
+            decision = self.guard.last_decision
+            step = StepObservation(
+                room=0,
+                seq=index,
+                at_ms=event.at_ms,
+                topic={
+                    "primary": self.topic_steps.setdefault(state["topic_id"], index)
+                },
+                memory={k: snapshot[k] for k in ("pending", "reflected", "budget")},
+                evidence={
+                    "retrieved": output["retrieved_steps"],
+                    "cited": output["cited_steps"],
+                },
+                guard={"kind": decision.violation_type, "violated": decision.violated}
+                if decision
+                else None,
+                intervention={"guides": output["guides"]},
+            )
+            output["modules"] = step.model_dump()
+        return {**output, **snapshot}
 
     async def close(self):
         if self.worker is not None:
@@ -253,6 +304,10 @@ class BudgetMeeting:
             await asyncio.gather(self.worker, return_exceptions=True)
 
     async def _submit(self, index, event):
+        self.guard.last_decision = None
+        if self.intent:
+            self.intent.seq = index
+        calls_before = self.chat.calls
         self.last_events = []
         self.agent.last = None
         with self.sessions() as db:
@@ -260,6 +315,7 @@ class BudgetMeeting:
                 db,
                 embedding_service=self.embedding,
                 realtime_agent_graph=self.agent,
+                intent_classifier=self.intent,
             ).handle_auto_utterance(
                 room_id=ROOM,
                 user_id=USERS[event.actor],
@@ -277,7 +333,9 @@ class BudgetMeeting:
             raise ValueError("wrong room")
         if any(UUID(str(e["user_id"])) != USERS[event.actor] for e in events):
             raise ValueError("wrong speaker")
-        created = next(e["payload"] for e in events if e["event_type"] == "UTTERANCE_CREATED")
+        created = next(
+            e["payload"] for e in events if e["event_type"] == "UTTERANCE_CREATED"
+        )
         if (
             UUID(str(created["utterance_id"])) != state["utterance_id"]
             or UUID(str(created["topic_id"])) != state["topic_id"]
@@ -288,16 +346,58 @@ class BudgetMeeting:
         retrieved = state["retrieved_facts"]
         with self.sessions() as db:
             local = set(
-                db.scalars(select(DesignFact.design_fact_id).where(DesignFact.room_id == ROOM))
+                db.scalars(
+                    select(DesignFact.design_fact_id).where(DesignFact.room_id == ROOM)
+                )
             )
             if any(f.design_fact_id not in local for f in retrieved):
                 raise ValueError("foreign fact retrieved")
+
+            def source_steps(ids):
+                # Fact의 ID 순서와 관계없이 실제 원발화 순번으로 대조한다.
+                return sorted(
+                    {
+                        self.utterance_steps[uid]
+                        for uid in db.scalars(
+                            select(DesignFactUtteranceLink.utterance_id).where(
+                                DesignFactUtteranceLink.design_fact_id.in_(ids),
+                                DesignFactUtteranceLink.link_role == "SOURCE",
+                            )
+                        )
+                    }
+                )
+
+            retrieved_steps = source_steps([f.design_fact_id for f in retrieved])
+            cited_ids = []
             for guide in guides:
                 alert = db.get(AgentAlert, UUID(guide["guide_id"]))
-                evidence = [UUID(f["design_fact_id"]) for f in guide["evidence"]["related_facts"]]
-                if alert is None or alert.room_id != ROOM or evidence != [alert.related_fact_id]:
+                evidence = [
+                    UUID(f["design_fact_id"])
+                    for f in guide["evidence"]["related_facts"]
+                ]
+                cited_ids.extend(evidence)
+                if (
+                    alert is None
+                    or alert.room_id != ROOM
+                    or evidence != [alert.related_fact_id]
+                ):
                     raise ValueError("guide does not match stored alert")
+            cited_steps = source_steps(cited_ids)
+            if guides:
+                # 검수용 원문은 메모리에만 유지한다. JSON과 외부 trace에는 쓰지 않는다.
+                self.responses[index] = (
+                    [g["message"] for g in guides],
+                    [event.text]
+                    + [f.content for f in retrieved if f.design_fact_id in cited_ids],
+                )
+        annotation = state.get("annotation")
         return {
+            "move": annotation.dialogue_move if annotation else None,
+            "stance": annotation.stance if annotation else None,
+            "target": getattr(self.intent, "target", None),
+            "classifier_and_guard_calls": self.chat.calls - calls_before,
+            "retrieved_steps": retrieved_steps,
+            "cited_steps": cited_steps,
             "route": self.agent.executed,
             "retrieved_budget": sorted(
                 int(v)
@@ -307,7 +407,9 @@ class BudgetMeeting:
             ),
             "retrieval": sorted(f.fact_type for f in state["retrieved_facts"]),
             "guides": [g["guide_type"] for g in guides],
-            "evidence": [f["fact_type"] for g in guides for f in g["evidence"]["related_facts"]],
+            "evidence": [
+                f["fact_type"] for g in guides for f in g["evidence"]["related_facts"]
+            ],
         }
 
     def _snapshot(self):
@@ -328,14 +430,18 @@ class BudgetMeeting:
 
             def steps(state):
                 return sorted(
-                    self.utterance_steps[u.utterance_id] for u in utterances if u.state == state
+                    self.utterance_steps[u.utterance_id]
+                    for u in utterances
+                    if u.state == state
                 )
 
             return {
                 "pending": steps("NOREFLECT"),
                 "reflected": steps("REFLECT"),
                 "topics": len(records(Topic)),
-                "graph": sorted(e.processed_at is not None for e in records(GraphEvent)),
+                "graph": sorted(
+                    e.processed_at is not None for e in records(GraphEvent)
+                ),
                 "snapshots": len(records(GraphSnapshot)),
                 "facts": sorted(facts.values()),
                 "memory_count": len(memories),
