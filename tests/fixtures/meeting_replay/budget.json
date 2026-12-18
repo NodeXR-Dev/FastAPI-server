@@ -1,0 +1,11 @@
+[
+  {"at_ms":0, "kind":"utterance", "actor":"designer", "text":"합판은 가볍고 가공하기 편해요."},
+  {"at_ms":65000, "kind":"utterance", "actor":"leader", "text":"선반 재료는 합판으로 결정합니다."},
+  {"at_ms":162000, "kind":"part", "actor":"designer", "text":"선반"},
+  {"at_ms":299000, "kind":"utterance", "actor":"leader", "text":"제작 예산은 10000원으로 확정합니다."},
+  {"at_ms":300000, "kind":"batch_start"},
+  {"at_ms":301000, "kind":"utterance", "actor":"leader", "text":"예산을 12000원으로 변경합니다."},
+  {"at_ms":302000, "kind":"batch_finish"},
+  {"at_ms":305000, "kind":"utterance", "actor":"engineer", "text":"그럼 11000원짜리 합판을 사용하죠."},
+  {"at_ms":315000, "kind":"utterance", "actor":"engineer", "text":"15000원짜리 합판으로 결정하죠."}
+]

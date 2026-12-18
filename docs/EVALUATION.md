@@ -44,7 +44,24 @@
 
 ## 3. Meeting Simulation Environment / Replay
 
-시뮬레이션 환경은 향후 구축할 평가 인프라다. 실제 회의와 동등한 성과 증명 도구로 취급하지 않는다.
+### NX-E09 고정 응답 회귀
+
+[선반 예산 시나리오](../tests/fixtures/meeting_replay/budget.json)는 한국어 합성 개발용 회의 1건이다. 3명이 315초 동안 발화 6개와 부품 생성, 배치 시작 및 종료를 진행한다. [기대 상태](../tests/fixtures/meeting_replay/budget.labels.json)는 입력과 분리했다. 사람이 검수하기 전까지 모델 품질 평가나 학습에는 사용하지 않는다.
+
+테스트 전용 로컬 PostgreSQL과 pgvector가 필요하다. [기존 CI](../.github/workflows/regression.yml)와 같은 127.0.0.1:5432의 test DB에서 test 계정으로만 실행한다. 실행마다 임시 스키마를 만들고 정리한다. 환경 변수가 없으면 DB 재생을 건너뛰고 단위 검사만 실행한다.
+
+```bash
+NODEXR_CI_POSTGRES=1 bash scripts/test_regression.sh tests/test_meeting_replay.py tests/regression/test_budget_replay.py --junitxml=regression.xml
+```
+
+- [재생기](../scripts/meeting_replay/runner.py)는 현재 이벤트만 순서대로 넘긴다. 같은 시각에는 파일 순서를 따른다. 가상 시각은 입력 순서를 정하며 DB 서버 시각은 바꾸지 않는다. 단계별 처리 시간에는 관측용 DB 조회가 포함된다. 실패와 시간 초과도 기록한다.
+- [서비스 연결](../scripts/meeting_replay/budget.py)은 실제 AutoUtteranceService, RealtimeAgentGraph, GraphInteractionService, ReflectionScheduler.run_once 및 PostgreSQL 검색과 저장을 실행한다. 외부 모델은 고정 응답으로 대체한다. 배치가 입력을 읽은 뒤 다음 발화를 커밋하고 배치를 재개한다. 다른 방에는 같은 벡터의 제약을 둔다.
+- [회귀 검사](../tests/regression/test_budget_replay.py)는 배치가 읽은 예산 10,000원과 이후 방장이 발화한 12,000원을 구분한다. 전자는 현행 배치의 저장 기준이다. 후자는 #83의 최신성 비교용으로 별도 집계하며 방장 승인 API는 호출하지 않는다. 고정 Guard 응답으로 실제 오경고율을 추정할 수 없다.
+- 결과는 `artifacts/meeting-replay/run-{1,2,3}/trace.json`과 `cases.csv`에 저장한다. 최초 불일치 위치는 0부터 시작하는 이벤트 번호와 필드명이다. 관측 기록의 9개 필드를 하나씩 바꿔 기존 필수 Fact 유형과 가이드 검사에 대조한다. 기준은 오류 9종 검출과 위치 일치, 정상 오판 0건, 시간과 임의 ID를 제외한 상태 해시 3회 일치다. [초기 실행 원본](results/nx-e09-budget-v1.json)에 개발 중 실패한 대역 2건도 분리했다.
+- WebSocket 검사는 마지막 발화에서 생성된 응답과 가이드를 실제 `send_server_events`와 연결 관리자에 전달한다. 소켓만 대역으로 교체한다. 브로드캐스트를 끄면 요청자만, 켜면 같은 방 3명만 이벤트별 1회씩 받아야 한다. 요청자 중복과 다른 방 수신을 관측값에 따로 주입해 최초 불일치 수신자를 검사한다. 이 두 검사는 초기 9종 실험과 분리한다.
+- [검색 승인 및 생성 중단 검사](../scripts/meeting_replay/contracts.py)는 합성 상태 기록을 검사한다. 기존 Agent 생성 어댑터의 작업 ID 전달 여부는 JUnit의 `job_id_present`로 측정한다. 취소 API, 실제 사용자 권한, 외부 서비스 및 Unity 연동은 별도 검증이 필요하다.
+
+### 추가 시나리오 및 평가 원칙
 
 - **Fixture**: 회의별 ID, 발화별 timestamp/순서, speaker role, text, intent/trigger, topic label, 전환 지점, fact 상태/근거, 기대 alert와 graph event를 저장한다. 정답은 Agent 입력으로 전달하지 않는다.
 - **Scenario**: 단일/다주제, 짧은 맞장구, 반복·복귀, 모순 vs 의견차, 결정 변경, 조건/단위/숫자 변경, 장시간 미해결 갈등, 무관 근거, 기억 지연, 다양한 발화 속도·동시 room·재접속, API 실패를 포함한다.
@@ -115,3 +132,42 @@ eval/
 ```
 
 측정할 수 있는 실험을 실행하지 않았다면 완료로 표기하지 않는다. 실제 외부 호출/장비가 차단된 경우 offline 평가 및 mock 회귀는 실행하되 그 수준을 명시하고, 미검증 지표의 후속 조건을 기록한다. 주요 성과 요약은 [PORTFOLIO.md](PORTFOLIO.md)에 등록한다.
+
+## 6. NX-E09-suite-v2 회의 비교 실행
+
+[실행 도구](../scripts/run_agent_replay.py)와 [PostgreSQL 회귀 테스트](../tests/regression/test_replay_suite.py)는 같은 재생기를 사용한다. Python 3.12와 로컬 테스트 DB가 필요하다. 앞의 고정 응답 회귀와 같은 계정·포트를 사용하며 매 실행마다 격리 스키마를 생성하고 정리한다. 운영 DB와 실제 회의 로그는 사용하지 않는다.
+
+```bash
+NODEXR_CI_POSTGRES=1 python -m scripts.run_agent_replay --repeats 3
+NODEXR_CI_POSTGRES=1 bash scripts/test_regression.sh tests --junitxml=regression.xml
+```
+
+### 비교 조건
+
+- 한국어 합성 개발 회의 두 건을 방법별로 세 번씩 재생한다. 선반은 3명, 315초, 6발화이고 소프트웨어는 3명, 321초, 10발화다. 두 번째 반복은 방법 순서를 뒤집는다. 난수로 생성한 DB 키는 최초 관측 순번으로 바꾸고 시각과 파일 순서를 고정한다. 반복 횟수를 독립 회의 수로 해석하지 않는다.
+- `fixed`는 기존 Guard 분기와 고정 응답 대역이다. 의도·입장 출력이 없으면 F1을 비워 둔다. `rules`는 [경량 규칙](../scripts/meeting_replay/intent.py)을 임베딩과 병렬 실행해 기존 annotation 분기에 넘긴다. 모델 호출 대역과 임베딩, DB 초기 상태는 회의별로 동일하다. 분류기 미주입 시 기존 앱 동작을 유지한다.
+- [선반 추가 목표](../tests/fixtures/meeting_replay/budget.intent.json)는 변경 직후 12,000원과 변경 발화의 출처를 찾는지 점검한다. 1차 회귀가 검사하는 배치 저장값 10,000원과 구별한다. 별도 `decisions.json`은 배치 도중 승인과 거절을 모의 입력으로 주입한다. #83 승인 처리기가 연결되기 전에는 이 신호가 실제 DB를 변경하지 않는다. 경고도 고정 모델 출력이므로 실제 오경고율을 추론할 수 없다.
+- [소프트웨어 회의](../tests/fixtures/meeting_replay/software.json)는 단독 맞장구, 제안·결정 질문에 대한 단답, 동일 시각의 두 발화, STT 띄어쓰기 오류와 주제 복귀를 포함한다. [별도 라벨](../tests/fixtures/meeting_replay/software.labels.json)은 실행 종료 후에만 채점에 사용한다. 기존 텃밭 회의 43발화는 라벨을 제거한 채 규칙에 전달하고 원래 move와 사후 대조한다. 튜닝이나 모델 채택 근거가 되는 독립 평가셋은 아직 없다.
+- 승인·거절 검사에서 제안의 수명주기는 대역이고 회의 멤버 조회와 근거 검색은 실제 PostgreSQL 경로다. `recipients`는 모의 노출 대상이다. 실제 WS 수신자 회귀는 기존 `test_budget_guide_delivery_to_same_room_once`에서 별도로 수행한다.
+- `generation.json`의 dispatch는 실제 LangGraph와 Agent 어댑터에 Guard 및 생성 분기를 함께 주입한다. 100ms 동안 Guard를 보류하고 생성 호출과 작업 ID를 관측한다. races는 2D·3D별 A 취소 → B 완료 → A 지연 도착과 같은 시각의 두 가지 종료 순서를 메모리 대역으로 검사한다. `contracts_ok`는 이 검사 환경의 실행 상태다. 실제 작업 등록·취소 API 및 Unity 검증은 별도 생성 기능 PR에서 진행한다.
+
+### 결과 읽기
+
+기본 디렉토리는 `artifacts/meeting-replay/suite/`이다. CI에서는 기존 `regression-results`에 포함한다. `--output`으로 실행별 경로를 분리할 수 있다.
+
+| 결과 | 읽는 방법 |
+|---|---|
+| `summary.json`, `metrics.csv` | 회의·방법·반복별 행을 기록한다. `task_success`는 내부 분류와 분기 점수를 제외한 필수 결과가 전부 일치해야 참이다. 시간 초과와 실행 실패도 전체 분모에 남긴다. |
+| 회의별 JSON | 최초 모듈 불일치와 최초 과제 실패, 상태 해시, 설정, 분기별 P/R, 발화 행위·입장 Macro-F1, 출처 순번, 처리 시간을 기록한다. 최종 DB 일치와 검색 결과 일치를 분리한다. |
+| `faults.json` | CI에서 정상 관측값에 종류·화자·순서·타입 오류 6종을 하나씩 주입한다. 정확한 위치 6/6, 정상 오판 0건, 동일 조건 상태 해시 3회 일치를 요구한다. |
+| `garden.json`, `decisions.json`, `generation.json` | 규칙 분류의 다른 회의 적용 결과, 승인 전후 차이, 작업 실행 시점과 종료 경합을 따로 확인한다. |
+
+F1은 정답에 나타난 클래스별 산술평균이다. 분모가 없는 정밀도·재현율은 null로 기록한다. 발화 p95는 가상 회의 시간을 제외하고 DB 관측까지 포함한 실제 처리 시간의 최근접 순위값이다. 작은 표본에서는 최댓값에 해당한다. 모델 대역을 사용하므로 실제 토큰 비용과 서비스 성능으로 해석하지 않는다.
+
+### 검수 및 외부 연결
+
+합성 자료의 라벨 검수 상태는 pending이다. 로컬 터미널에서 `--preview-reviews`로 응답과 근거, 검수 ID를 확인한다. 승인한 외부 심사만 전용 `NODEXR_JUDGE_KEY`와 `--approved-judge-model 모델명`으로 실행한다. 모델의 예비 판정을 사람이 확인하고 각 ID에 대해 모든 핵심 주장이 근거와 일치하면 true, 하나라도 일치하지 않으면 false로 JSON 객체에 기록한다. 다음 실행에 `--reviews 파일경로`를 지정한다. 입력·라벨·방법·응답·근거가 바뀌면 이전 검수 ID는 거부된다. 검수 완료 응답만 근거 충실도 분모에 들어간다. 검수가 없으면 null이며, 미응답과 실패는 별도로 센다.
+
+`--publish-approved-summary`는 승인된 경우에만 LangSmith로 집계 필드를 전송한다. 기본 실행과 CI는 외부 심사 및 전송을 하지 않는다. 검수되지 않은 성과와 실제 사용자 효과는 포트폴리오에 등록하지 않는다.
+
+[2차 로컬 측정 조건과 실패 기록](results/nx-e09-suite-v2.json) · [회의별 반복 측정값 12건](results/nx-e09-suite-v2.csv)
