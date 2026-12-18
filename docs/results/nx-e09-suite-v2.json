@@ -1,0 +1,1148 @@
+{
+  "experiment": "NX-E09-suite-v2",
+  "date_kst": "2026-12-18",
+  "baseline": "b4575fee47d7fcae71aa684ab0d6326375ddb58f",
+  "code": "a9cd7466ce159e5b89a1cab147264a59d6f62f64",
+  "environment": {
+    "postgresql": "16.2",
+    "pgvector": "0.6.2",
+    "cpu": "9 vCPUs",
+    "memory_gib": 9.7,
+    "packages": {
+      "langgraph": "1.3.4",
+      "pytest": "9.2.0",
+      "fastapi": "0.141.1",
+      "pgvector": "0.5.1",
+      "psycopg": "3.3.10"
+    }
+  },
+  "commands": [
+    "NODEXR_CI_POSTGRES=1 bash scripts/test_regression.sh tests --junitxml=regression.xml",
+    "NODEXR_CI_POSTGRES=1 python -m scripts.run_agent_replay --output artifacts/meeting-replay/cli --repeats 3"
+  ],
+  "postgres_tests_passed": {
+    "baseline": 286,
+    "candidate": 299
+  },
+  "legacy_budget_runs": {
+    "baseline": [
+      {
+        "latest_budget": {
+          "expected": 12000,
+          "hits": 0,
+          "queries": 2
+        },
+        "run": 1,
+        "dataset_sha256": "f916c6c31202e9a16d0b1517f637a9c856b49d86e6eee794cfe44d5339bca5b6",
+        "state_sha256": "be16e8fc30341260e1814ee18cb39c6d0873d7ae7a4b4a7582a74fc23465955e",
+        "elapsed_s": 0.333102,
+        "metrics": {
+          "baseline": {
+            "detected": 2,
+            "localized": 2,
+            "injected": 9,
+            "false_positive": false
+          },
+          "candidate": {
+            "detected": 9,
+            "localized": 9,
+            "injected": 9,
+            "false_positive": false
+          }
+        }
+      },
+      {
+        "latest_budget": {
+          "expected": 12000,
+          "hits": 0,
+          "queries": 2
+        },
+        "run": 2,
+        "dataset_sha256": "f916c6c31202e9a16d0b1517f637a9c856b49d86e6eee794cfe44d5339bca5b6",
+        "state_sha256": "be16e8fc30341260e1814ee18cb39c6d0873d7ae7a4b4a7582a74fc23465955e",
+        "elapsed_s": 0.265123,
+        "metrics": {
+          "baseline": {
+            "detected": 2,
+            "localized": 2,
+            "injected": 9,
+            "false_positive": false
+          },
+          "candidate": {
+            "detected": 9,
+            "localized": 9,
+            "injected": 9,
+            "false_positive": false
+          }
+        }
+      },
+      {
+        "latest_budget": {
+          "expected": 12000,
+          "hits": 0,
+          "queries": 2
+        },
+        "run": 3,
+        "dataset_sha256": "f916c6c31202e9a16d0b1517f637a9c856b49d86e6eee794cfe44d5339bca5b6",
+        "state_sha256": "be16e8fc30341260e1814ee18cb39c6d0873d7ae7a4b4a7582a74fc23465955e",
+        "elapsed_s": 0.271216,
+        "metrics": {
+          "baseline": {
+            "detected": 2,
+            "localized": 2,
+            "injected": 9,
+            "false_positive": false
+          },
+          "candidate": {
+            "detected": 9,
+            "localized": 9,
+            "injected": 9,
+            "false_positive": false
+          }
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "latest_budget": {
+          "expected": 12000,
+          "hits": 0,
+          "queries": 2
+        },
+        "run": 1,
+        "dataset_sha256": "f916c6c31202e9a16d0b1517f637a9c856b49d86e6eee794cfe44d5339bca5b6",
+        "state_sha256": "41643172789e2ddc9ed3df6fb4c9815b798c9902311589fbaf5eafa9991dc1fc",
+        "elapsed_s": 0.427235,
+        "metrics": {
+          "baseline": {
+            "detected": 2,
+            "localized": 2,
+            "injected": 9,
+            "false_positive": false
+          },
+          "candidate": {
+            "detected": 9,
+            "localized": 9,
+            "injected": 9,
+            "false_positive": false
+          }
+        }
+      },
+      {
+        "latest_budget": {
+          "expected": 12000,
+          "hits": 0,
+          "queries": 2
+        },
+        "run": 2,
+        "dataset_sha256": "f916c6c31202e9a16d0b1517f637a9c856b49d86e6eee794cfe44d5339bca5b6",
+        "state_sha256": "41643172789e2ddc9ed3df6fb4c9815b798c9902311589fbaf5eafa9991dc1fc",
+        "elapsed_s": 0.392161,
+        "metrics": {
+          "baseline": {
+            "detected": 2,
+            "localized": 2,
+            "injected": 9,
+            "false_positive": false
+          },
+          "candidate": {
+            "detected": 9,
+            "localized": 9,
+            "injected": 9,
+            "false_positive": false
+          }
+        }
+      },
+      {
+        "latest_budget": {
+          "expected": 12000,
+          "hits": 0,
+          "queries": 2
+        },
+        "run": 3,
+        "dataset_sha256": "f916c6c31202e9a16d0b1517f637a9c856b49d86e6eee794cfe44d5339bca5b6",
+        "state_sha256": "41643172789e2ddc9ed3df6fb4c9815b798c9902311589fbaf5eafa9991dc1fc",
+        "elapsed_s": 1.194602,
+        "metrics": {
+          "baseline": {
+            "detected": 2,
+            "localized": 2,
+            "injected": 9,
+            "false_positive": false
+          },
+          "candidate": {
+            "detected": 9,
+            "localized": 9,
+            "injected": 9,
+            "false_positive": false
+          }
+        }
+      }
+    ]
+  },
+  "new_faults": [
+    {
+      "run": 1,
+      "injected": "0.kind",
+      "first": "0.kind",
+      "baseline_first": null
+    },
+    {
+      "run": 1,
+      "injected": "1.actor",
+      "first": "1.actor",
+      "baseline_first": null
+    },
+    {
+      "run": 1,
+      "injected": "7.seq",
+      "first": "7.seq",
+      "baseline_first": null
+    },
+    {
+      "run": 1,
+      "injected": "0.topics",
+      "first": "0.topics",
+      "baseline_first": null
+    },
+    {
+      "run": 1,
+      "injected": "2.graph",
+      "first": "2.graph",
+      "baseline_first": null
+    },
+    {
+      "run": 1,
+      "injected": "1.pending",
+      "first": "1.pending",
+      "baseline_first": null
+    },
+    {
+      "run": 2,
+      "injected": "0.kind",
+      "first": "0.kind",
+      "baseline_first": null
+    },
+    {
+      "run": 2,
+      "injected": "1.actor",
+      "first": "1.actor",
+      "baseline_first": null
+    },
+    {
+      "run": 2,
+      "injected": "7.seq",
+      "first": "7.seq",
+      "baseline_first": null
+    },
+    {
+      "run": 2,
+      "injected": "0.topics",
+      "first": "0.topics",
+      "baseline_first": null
+    },
+    {
+      "run": 2,
+      "injected": "2.graph",
+      "first": "2.graph",
+      "baseline_first": null
+    },
+    {
+      "run": 2,
+      "injected": "1.pending",
+      "first": "1.pending",
+      "baseline_first": null
+    },
+    {
+      "run": 3,
+      "injected": "0.kind",
+      "first": "0.kind",
+      "baseline_first": null
+    },
+    {
+      "run": 3,
+      "injected": "1.actor",
+      "first": "1.actor",
+      "baseline_first": null
+    },
+    {
+      "run": 3,
+      "injected": "7.seq",
+      "first": "7.seq",
+      "baseline_first": null
+    },
+    {
+      "run": 3,
+      "injected": "0.topics",
+      "first": "0.topics",
+      "baseline_first": null
+    },
+    {
+      "run": 3,
+      "injected": "2.graph",
+      "first": "2.graph",
+      "baseline_first": null
+    },
+    {
+      "run": 3,
+      "injected": "1.pending",
+      "first": "1.pending",
+      "baseline_first": null
+    }
+  ],
+  "suite": {
+    "experiment": "NX-E09-suite-v2",
+    "split": "synthetic-dev",
+    "language": "ko",
+    "labels": "pending",
+    "contracts_ok": true,
+    "level": "L2-fixed",
+    "repetitions": 3,
+    "python": "3.12.16",
+    "commit": null,
+    "external_agent_calls": 0,
+    "agent_tokens": 0,
+    "agent_cost_usd": 0,
+    "summary": {
+      "fixed": {
+        "tasks": 6,
+        "successes": 3,
+        "task_success_rate": 0.5,
+        "grounded_rate": null,
+        "errors": 0,
+        "reproducible": true
+      },
+      "rules": {
+        "tasks": 6,
+        "successes": 3,
+        "task_success_rate": 0.5,
+        "grounded_rate": null,
+        "errors": 0,
+        "reproducible": true
+      }
+    },
+    "judge_model": null,
+    "judge_requests": 0
+  },
+  "settings": {
+    "AGENT_ASYNC_DISPATCH_ENABLED": false,
+    "AGENT_WAKE_WORD_REQUIRED": true,
+    "AGENT_GUARD_GATING_MODE": "llm",
+    "TOPIC_ROUTING_MODE": "embedding",
+    "TOPIC_SIMILARITY_THRESHOLD": 0.25,
+    "AGENT_RETRIEVAL_TOP_K": 5,
+    "AGENT_RETRIEVAL_MIN_SIMILARITY": 0.0,
+    "AGENT_RETRIEVAL_FALLBACK_ENABLED": false,
+    "MEMORY_GUARD_ALERT_THRESHOLD": 0.8,
+    "BATCH_TOPIC_RESEGMENT_ENABLED": false,
+    "LANGSMITH_TRACING": false
+  },
+  "metrics_csv": "nx-e09-suite-v2.csv",
+  "cli_state_hash_matches": 12,
+  "per_scenario_first_repeat": {
+    "budget-fixed": {
+      "first_failure": "0.move",
+      "task_failure": "7.retrieved_budget",
+      "task_success": false,
+      "events": 9,
+      "errors": 0,
+      "error_rate": 0.0,
+      "timeouts": 0,
+      "utterances": 6,
+      "p95_ms": 41.4132,
+      "move": {
+        "n": 6,
+        "classified": 0,
+        "macro_f1": null
+      },
+      "stance": {
+        "n": 6,
+        "classified": 0,
+        "macro_f1": null
+      },
+      "target_match": null,
+      "trigger": {
+        "memory_guard": {
+          "expected": 5,
+          "predicted": 2,
+          "tp": 2,
+          "precision": 1.0,
+          "recall": 0.4
+        },
+        "asset_generation": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        },
+        "rationale_recall": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        },
+        "conflict_recall": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "route_match": 0.5,
+      "state_match": 1.0,
+      "final_match": true,
+      "source_match": 0.5,
+      "classifier_and_guard_calls": 8,
+      "missing_responses": 0,
+      "responses": 1,
+      "reviewed": 0,
+      "grounded": 0,
+      "grounded_rate": null,
+      "judge_agreement": null,
+      "judge_overrides": null
+    },
+    "budget-rules": {
+      "first_failure": "7.retrieved_budget",
+      "task_failure": "7.retrieved_budget",
+      "task_success": false,
+      "events": 9,
+      "errors": 0,
+      "error_rate": 0.0,
+      "timeouts": 0,
+      "utterances": 6,
+      "p95_ms": 53.0643,
+      "move": {
+        "n": 6,
+        "classified": 6,
+        "macro_f1": 1.0,
+        "classes": {
+          "DECIDE": {
+            "support": 4,
+            "tp": 4,
+            "predicted": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "INFORM": {
+            "support": 1,
+            "tp": 1,
+            "predicted": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "PROPOSE": {
+            "support": 1,
+            "tp": 1,
+            "predicted": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "stance": {
+        "n": 6,
+        "classified": 6,
+        "macro_f1": 1.0,
+        "classes": {
+          "FOR": {
+            "support": 5,
+            "tp": 5,
+            "predicted": 5,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "NEUTRAL": {
+            "support": 1,
+            "tp": 1,
+            "predicted": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "target_match": null,
+      "trigger": {
+        "memory_guard": {
+          "expected": 5,
+          "predicted": 5,
+          "tp": 5,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "asset_generation": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        },
+        "rationale_recall": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        },
+        "conflict_recall": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "route_match": 1.0,
+      "state_match": 1.0,
+      "final_match": true,
+      "source_match": 0.5,
+      "classifier_and_guard_calls": 2,
+      "missing_responses": 0,
+      "responses": 1,
+      "reviewed": 0,
+      "grounded": 0,
+      "grounded_rate": null,
+      "judge_agreement": null,
+      "judge_overrides": null
+    },
+    "software-fixed": {
+      "first_failure": "0.move",
+      "task_failure": null,
+      "task_success": true,
+      "events": 10,
+      "errors": 0,
+      "error_rate": 0.0,
+      "timeouts": 0,
+      "utterances": 10,
+      "p95_ms": 37.4936,
+      "move": {
+        "n": 10,
+        "classified": 0,
+        "macro_f1": null
+      },
+      "stance": {
+        "n": 10,
+        "classified": 0,
+        "macro_f1": null
+      },
+      "target_match": 0.0,
+      "trigger": {
+        "memory_guard": {
+          "expected": 3,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": 0.0
+        },
+        "asset_generation": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        },
+        "rationale_recall": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        },
+        "conflict_recall": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "route_match": 0.7,
+      "state_match": 1.0,
+      "final_match": true,
+      "source_match": null,
+      "classifier_and_guard_calls": 10,
+      "missing_responses": 0,
+      "responses": 0,
+      "reviewed": 0,
+      "grounded": 0,
+      "grounded_rate": null,
+      "judge_agreement": null,
+      "judge_overrides": null
+    },
+    "software-rules": {
+      "first_failure": null,
+      "task_failure": null,
+      "task_success": true,
+      "events": 10,
+      "errors": 0,
+      "error_rate": 0.0,
+      "timeouts": 0,
+      "utterances": 10,
+      "p95_ms": 48.1111,
+      "move": {
+        "n": 10,
+        "classified": 10,
+        "macro_f1": 1.0,
+        "classes": {
+          "AGREE": {
+            "support": 2,
+            "tp": 2,
+            "predicted": 2,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "ASK": {
+            "support": 2,
+            "tp": 2,
+            "predicted": 2,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "DECIDE": {
+            "support": 1,
+            "tp": 1,
+            "predicted": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "DISAGREE": {
+            "support": 1,
+            "tp": 1,
+            "predicted": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "INFORM": {
+            "support": 1,
+            "tp": 1,
+            "predicted": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "OTHER": {
+            "support": 1,
+            "tp": 1,
+            "predicted": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "PROPOSE": {
+            "support": 2,
+            "tp": 2,
+            "predicted": 2,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "stance": {
+        "n": 10,
+        "classified": 10,
+        "macro_f1": 1.0,
+        "classes": {
+          "AGAINST": {
+            "support": 1,
+            "tp": 1,
+            "predicted": 1,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "FOR": {
+            "support": 5,
+            "tp": 5,
+            "predicted": 5,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "NEUTRAL": {
+            "support": 4,
+            "tp": 4,
+            "predicted": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "target_match": 1.0,
+      "trigger": {
+        "memory_guard": {
+          "expected": 3,
+          "predicted": 3,
+          "tp": 3,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "asset_generation": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        },
+        "rationale_recall": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        },
+        "conflict_recall": {
+          "expected": 0,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "route_match": 1.0,
+      "state_match": 1.0,
+      "final_match": true,
+      "source_match": null,
+      "classifier_and_guard_calls": 0,
+      "missing_responses": 0,
+      "responses": 0,
+      "reviewed": 0,
+      "grounded": 0,
+      "grounded_rate": null,
+      "judge_agreement": null,
+      "judge_overrides": null
+    }
+  },
+  "search_contract": {
+    "level": "simulated-approval-real-retrieval",
+    "trace": [
+      {
+        "seq": 0,
+        "actor": "designer",
+        "at_ms": 320000,
+        "kind": "auto_search",
+        "elapsed_ms": 1.681,
+        "error": null,
+        "observed": {
+          "searches": 0,
+          "recipients": []
+        }
+      },
+      {
+        "seq": 1,
+        "actor": "engineer",
+        "at_ms": 321000,
+        "kind": "approve",
+        "elapsed_ms": 1.0964,
+        "error": null,
+        "observed": {
+          "searches": 0,
+          "recipients": []
+        }
+      },
+      {
+        "seq": 2,
+        "actor": "leader",
+        "at_ms": 322000,
+        "kind": "reject",
+        "elapsed_ms": 1.0226,
+        "error": null,
+        "observed": {
+          "searches": 0,
+          "recipients": []
+        }
+      },
+      {
+        "seq": 3,
+        "actor": "leader",
+        "at_ms": 323000,
+        "kind": "approve",
+        "elapsed_ms": 1.0747,
+        "error": null,
+        "observed": {
+          "searches": 0,
+          "recipients": []
+        }
+      },
+      {
+        "seq": 4,
+        "actor": "engineer",
+        "at_ms": 324000,
+        "kind": "auto_search",
+        "elapsed_ms": 1.025,
+        "error": null,
+        "observed": {
+          "searches": 0,
+          "recipients": []
+        }
+      },
+      {
+        "seq": 5,
+        "actor": "leader",
+        "at_ms": 325000,
+        "kind": "approve",
+        "elapsed_ms": 7.6171,
+        "error": null,
+        "observed": {
+          "searches": 1,
+          "recipients": [
+            "engineer"
+          ]
+        }
+      },
+      {
+        "seq": 6,
+        "actor": "leader",
+        "at_ms": 325000,
+        "kind": "approve",
+        "elapsed_ms": 1.2387,
+        "error": null,
+        "observed": {
+          "searches": 1,
+          "recipients": [
+            "engineer"
+          ]
+        }
+      },
+      {
+        "seq": 7,
+        "actor": "designer",
+        "at_ms": 326000,
+        "kind": "explicit_search",
+        "elapsed_ms": 4.3224,
+        "error": null,
+        "observed": {
+          "searches": 2,
+          "recipients": [
+            "engineer",
+            "designer"
+          ]
+        }
+      }
+    ],
+    "error": null
+  },
+  "decision_probe": [
+    {
+      "level": "simulated-decision-real-retrieval",
+      "decision": "confirm_limit",
+      "accepted": true,
+      "failed_steps": 0,
+      "expected_limit": 12000,
+      "retrieved": [
+        [
+          10000
+        ],
+        [
+          10000
+        ]
+      ],
+      "warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ],
+      "expected_warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ]
+    },
+    {
+      "level": "simulated-decision-real-retrieval",
+      "decision": "reject_limit",
+      "accepted": false,
+      "failed_steps": 0,
+      "expected_limit": 10000,
+      "retrieved": [
+        [
+          10000
+        ],
+        [
+          10000
+        ]
+      ],
+      "warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ],
+      "expected_warnings": [
+        [
+          "CONSTRAINT_VIOLATION"
+        ],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ]
+    }
+  ],
+  "generation_probe": {
+    "races": [
+      {
+        "level": "L0",
+        "asset": "2D",
+        "cancel_first": true,
+        "states": {
+          "a": "CANCELLED",
+          "b": "COMPLETED",
+          "c": "CANCELLED"
+        },
+        "error": null,
+        "failed_steps": 0,
+        "accepted": 2,
+        "duplicate_finals": 0,
+        "late_effects": 0
+      },
+      {
+        "level": "L0",
+        "asset": "2D",
+        "cancel_first": false,
+        "states": {
+          "a": "CANCELLED",
+          "b": "COMPLETED",
+          "c": "COMPLETED"
+        },
+        "error": null,
+        "failed_steps": 0,
+        "accepted": 1,
+        "duplicate_finals": 0,
+        "late_effects": 0
+      },
+      {
+        "level": "L0",
+        "asset": "3D",
+        "cancel_first": true,
+        "states": {
+          "a": "CANCELLED",
+          "b": "COMPLETED",
+          "c": "CANCELLED"
+        },
+        "error": null,
+        "failed_steps": 0,
+        "accepted": 2,
+        "duplicate_finals": 0,
+        "late_effects": 0
+      },
+      {
+        "level": "L0",
+        "asset": "3D",
+        "cancel_first": false,
+        "states": {
+          "a": "CANCELLED",
+          "b": "COMPLETED",
+          "c": "COMPLETED"
+        },
+        "error": null,
+        "failed_steps": 0,
+        "accepted": 1,
+        "duplicate_finals": 0,
+        "late_effects": 0
+      }
+    ],
+    "dispatch": [
+      {
+        "asset": "IMAGE_2D",
+        "level": "L0",
+        "calls": 1,
+        "agent_errors": 0,
+        "before_guard_release": false,
+        "id_present": false,
+        "id_at_client": false
+      },
+      {
+        "asset": "MODEL_3D",
+        "level": "L0",
+        "calls": 1,
+        "agent_errors": 0,
+        "before_guard_release": false,
+        "id_present": false,
+        "id_at_client": false
+      }
+    ]
+  },
+  "legacy_classification": {
+    "level": "L0",
+    "meeting": "garden",
+    "method": "rules",
+    "split": "legacy-dev",
+    "dataset": "b2ebffa36bb6b17639c0a31f7adc756a63f93c5d125bda407a0097447c398238",
+    "prediction": [
+      "INFORM",
+      "INFORM",
+      "ASK",
+      "ASK",
+      "INFORM",
+      "INFORM",
+      "INFORM",
+      "PROPOSE",
+      "PROPOSE",
+      "INFORM",
+      "INFORM",
+      "ASK",
+      "INFORM",
+      "PROPOSE",
+      "INFORM",
+      "PROPOSE",
+      "INFORM",
+      "INFORM",
+      "INFORM",
+      "INFORM",
+      "INFORM",
+      "INFORM",
+      "INFORM",
+      "PROPOSE",
+      "PROPOSE",
+      "INFORM",
+      "INFORM",
+      "PROPOSE",
+      "ASK",
+      "ASK",
+      "INFORM",
+      "INFORM",
+      "ASK",
+      "INFORM",
+      "INFORM",
+      "PROPOSE",
+      "PROPOSE",
+      "DISAGREE",
+      "INFORM",
+      "INFORM",
+      "PROPOSE",
+      "INFORM",
+      "PROPOSE"
+    ],
+    "expected": [
+      "PROPOSE",
+      "INFORM",
+      "ASK",
+      "PROPOSE",
+      "AGREE",
+      "DISAGREE",
+      "PROPOSE",
+      "DECIDE",
+      "AGREE",
+      "DECIDE",
+      "AGREE",
+      "ASK",
+      "INFORM",
+      "PROPOSE",
+      "INFORM",
+      "PROPOSE",
+      "PROPOSE",
+      "DISAGREE",
+      "PROPOSE",
+      "DISAGREE",
+      "INFORM",
+      "INFORM",
+      "AGREE",
+      "DECIDE",
+      "PROPOSE",
+      "AGREE",
+      "PROPOSE",
+      "AGREE",
+      "ASK",
+      "ASK",
+      "PROPOSE",
+      "PROPOSE",
+      "ASK",
+      "INFORM",
+      "PROPOSE",
+      "PROPOSE",
+      "DECIDE",
+      "ASK",
+      "AGREE",
+      "PROPOSE",
+      "AGREE",
+      "ASK",
+      "OTHER"
+    ],
+    "move": {
+      "n": 43,
+      "classified": 43,
+      "macro_f1": 0.2109,
+      "classes": {
+        "AGREE": {
+          "support": 8,
+          "tp": 0,
+          "predicted": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "ASK": {
+          "support": 7,
+          "tp": 5,
+          "predicted": 6,
+          "precision": 0.83333,
+          "recall": 0.71429,
+          "f1": 0.76923
+        },
+        "DECIDE": {
+          "support": 4,
+          "tp": 0,
+          "predicted": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "DISAGREE": {
+          "support": 3,
+          "tp": 0,
+          "predicted": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "INFORM": {
+          "support": 6,
+          "tp": 6,
+          "predicted": 25,
+          "precision": 0.24,
+          "recall": 1.0,
+          "f1": 0.3871
+        },
+        "OTHER": {
+          "support": 1,
+          "tp": 0,
+          "predicted": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "PROPOSE": {
+          "support": 14,
+          "tp": 4,
+          "predicted": 11,
+          "precision": 0.36364,
+          "recall": 0.28571,
+          "f1": 0.32
+        }
+      }
+    }
+  },
+  "pilot_failures": [
+    "Import of legacy meeting script invoked its CLI. Guarded the entry point before replay.",
+    "Initial check mixed latest-budget recall with final DB state. Split task failure and snapshot matching so a stale retrieval fails the task even if the database matches its baseline."
+  ],
+  "limitations": [
+    "Two synthetic development meetings, three repeated runs per method. Labels pending independent review.",
+    "Fixed model responses and embeddings. No live Unity, external judge, or provider cancellation. Decision and approval inputs simulated.",
+    "Contract checks can pass while the retrieval task fails. See task_failure in CSV."
+  ]
+}
