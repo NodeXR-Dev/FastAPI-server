@@ -1,12 +1,11 @@
 import uuid
 
-from sqlalchemy import UUID, DateTime, Enum, ForeignKey, Index, Text, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.db.base import Base
 from app.model.enum import AlertStatus, AlertType
-from sqlalchemy.dialects.postgresql import UUID
 
 
 class AgentAlert(Base):
@@ -66,3 +65,17 @@ class AgentAlert(Base):
         Index("ix_agent_alerts_status", "status"),
         Index("ix_agent_alerts_created_at", "created_at"),
     )
+
+
+class EvidenceProposal(Base):
+    """승인 대기 중에는 질의 원문과 벡터를 중복 저장하지 않는다."""
+
+    __tablename__ = "evidence_proposals"
+
+    proposal_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    room_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("rooms.room_id"))
+    requester_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.user_id"))
+    leader_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.user_id"))
+    scope_digest: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[object] = mapped_column(DateTime(timezone=True))

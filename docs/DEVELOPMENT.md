@@ -190,3 +190,7 @@ Python 3.12 가상환경에서 `python -m pip install -r requirements.txt pytest
 - 배포 후: root/REST/WS, DB/MinIO, Agent/Reflection, 생성 작업 및 보고서 smoke test; latency·error rate·backlog 관찰.
 - 장애: `docker compose logs backend`, 기존 logger/performance tracker, 승인된 LangSmith trace에서 room/event/trace/job ID 및 시간·단계를 확인. embedding 다운로드 실패, DB/MinIO 연결, LLM timeout, 배치 backlog, job 오류를 구분한다.
 - 오류 재현 시 비밀키·회의 원문·report 접근 UUID를 공개하지 않는다. rollback/restore는 승인된 격리 환경에서 검증 후 시행한다.
+
+## 회의 근거 검색 개발 및 검증
+
+[서비스 호출과 마이그레이션, NX-E05·NX-E06 재현 절차](evidence-retrieval.md)를 참고한다. 검색 제안 테이블을 사용하는 브랜치는 #80과 #83의 Alembic head 통합이 필요하다.

@@ -148,7 +148,7 @@ NODEXR_CI_POSTGRES=1 bash scripts/test_regression.sh tests --junitxml=regression
 - `fixed`는 기존 Guard 분기와 고정 응답 대역이다. 의도·입장 출력이 없으면 F1을 비워 둔다. `rules`는 [경량 규칙](../scripts/meeting_replay/intent.py)을 임베딩과 병렬 실행해 기존 annotation 분기에 넘긴다. 모델 호출 대역과 임베딩, DB 초기 상태는 회의별로 동일하다. 분류기 미주입 시 기존 앱 동작을 유지한다.
 - [선반 추가 목표](../tests/fixtures/meeting_replay/budget.intent.json)는 변경 직후 12,000원과 변경 발화의 출처를 찾는지 점검한다. 1차 회귀가 검사하는 배치 저장값 10,000원과 구별한다. 별도 `decisions.json`은 배치 도중 승인과 거절을 모의 입력으로 주입한다. #83 승인 처리기가 연결되기 전에는 이 신호가 실제 DB를 변경하지 않는다. 경고도 고정 모델 출력이므로 실제 오경고율을 추론할 수 없다.
 - [소프트웨어 회의](../tests/fixtures/meeting_replay/software.json)는 단독 맞장구, 제안·결정 질문에 대한 단답, 동일 시각의 두 발화, STT 띄어쓰기 오류와 주제 복귀를 포함한다. [별도 라벨](../tests/fixtures/meeting_replay/software.labels.json)은 실행 종료 후에만 채점에 사용한다. 기존 텃밭 회의 43발화는 라벨을 제거한 채 규칙에 전달하고 원래 move와 사후 대조한다. 튜닝이나 모델 채택 근거가 되는 독립 평가셋은 아직 없다.
-- 승인·거절 검사에서 제안의 수명주기는 대역이고 회의 멤버 조회와 근거 검색은 실제 PostgreSQL 경로다. `recipients`는 모의 노출 대상이다. 실제 WS 수신자 회귀는 기존 `test_budget_guide_delivery_to_same_room_once`에서 별도로 수행한다.
+- #81에서 검색 제안의 생성, 승인, 거절, 일회 소비와 검색은 격리 PostgreSQL을 사용한다. 재생기는 수신자 ID를 기록하며 두 전송 경로는 제어된 WebSocket으로 별도 검사한다. 설계 결정의 승인 모의 입력은 유지한다. [NX-E05와 NX-E06의 개발 자료 결과 및 한계](evidence-retrieval.md)를 참고한다.
 - `generation.json`의 dispatch는 실제 LangGraph와 Agent 어댑터에 Guard 및 생성 분기를 함께 주입한다. 100ms 동안 Guard를 보류하고 생성 호출과 작업 ID를 관측한다. races는 2D·3D별 A 취소 → B 완료 → A 지연 도착과 같은 시각의 두 가지 종료 순서를 메모리 대역으로 검사한다. `contracts_ok`는 이 검사 환경의 실행 상태다. 실제 작업 등록·취소 API 및 Unity 검증은 별도 생성 기능 PR에서 진행한다.
 
 ### 결과 읽기

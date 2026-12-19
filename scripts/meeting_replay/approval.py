@@ -1,7 +1,11 @@
-"""#81·#83의 승인 API 연결 전 사용되는 검증용 입력 어댑터."""
+"""검색 승인 경로와 결정 변경 실험을 분리한다."""
+
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 from sqlalchemy import select
 
+from app.agent.schema.evidence_schema import EvidenceQuery
 from app.model import Topic
 from app.repository.room_repository import RoomRepository
 from app.service.agent.memory_retrieval_service import MemoryRetrievalService
@@ -11,7 +15,7 @@ from scripts.meeting_replay.runner import Event, replay
 
 
 class ApprovalProbe:
-    """회의실 권한·검색은 실제 서비스, 제안과 승인 이벤트는 시뮬레이션에서 관리한다."""
+    """실제 승인과 조회 경계를 관측하고 노출 대상 ID를 검사한다."""
 
     def __init__(self, sessions, embedding):
         self.sessions = sessions
@@ -29,39 +33,58 @@ class ApprovalProbe:
             )
             if not member:
                 raise PermissionError()
-            leader = member.role == "LEADER"
             topic = db.scalar(select(Topic.topic_id).where(Topic.room_id == ROOM))
         key = event.text
 
         def record(action, actor):
             self.observations.append(Observation(action, key, "shelf", actor))
 
-        if event.kind == "auto_search":
+        if event.kind in ("auto_search", "explicit_search"):
+            auto = event.kind == "auto_search"
+            text = "왜 합판을 쓰기로 했나요?"
+            query = EvidenceQuery(
+                room_id=ROOM,
+                requester_id=USERS[event.actor],
+                purpose="rationale",
+                mode="proposal" if auto else "direct",
+                proposal_id=uuid4() if auto else None,
+                text=text,
+                embedding=self.embedding.embed_text(text),
+                topic_context=(topic,),
+                cutoff=datetime.now(timezone.utc),
+            )
             record(event.kind, event.actor)
-            self.pending[key] = event.actor
+            if auto:
+                self.pending[key] = (event.actor, query)
+                self.search.propose(
+                    query, expires_at=query.cutoff + timedelta(minutes=2)
+                )
+            else:
+                self.retrieve(key, event.actor, query)
         elif event.kind in ("approve", "reject"):
-            if leader and key in self.pending:
+            owner, query = self.pending[key]
+            try:
+                self.search.decide(
+                    query, leader_id=USERS[event.actor], approve=event.kind == "approve"
+                )
+            except PermissionError:
+                pass
+            else:
                 record(event.kind, event.actor)
-                owner = self.pending.pop(key)
                 if event.kind == "approve":
-                    self.retrieve(key, owner, topic)
-        elif event.kind == "explicit_search":
-            record(event.kind, event.actor)
-            self.retrieve(key, event.actor, topic)
+                    self.retrieve(key, owner, query)
         else:
             raise ValueError("unsupported proposal event")
         return {"searches": self.calls, "recipients": self.exposures}
 
-    def retrieve(self, key, owner, topic):
+    def retrieve(self, key, owner, query):
+        bundle = self.search.search(query)
         self.calls += 1
         self.observations.append(Observation("retrieve", key, "shelf", owner))
-        facts, _ = self.search.retrieve_rationale_seeds(
-            room_id=ROOM,
-            topic_id=topic,
-            embedding=self.embedding.embed_text("왜 합판을 쓰기로 했나요?"),
-        )
-        if not any(f.fact_type == "RATIONALE" for f in facts):
+        if not any(f.fact_type == "RATIONALE" for f in bundle.facts):
             raise LookupError("missing rationale")
+        if bundle.recipient_id != USERS[owner]:
+            raise PermissionError("wrong recipient")
         self.observations.append(Observation("expose", key, "shelf", owner))
         self.exposures.append(owner)
 
@@ -80,7 +103,7 @@ async def check_approvals(meeting):
     ]
     rows = await replay(events, probe.dispatch)
     return {
-        "level": "simulated-approval-real-retrieval",
+        "level": "database-approval-real-retrieval",
         "trace": rows,
         "error": contract_failure(probe.observations, leader="leader")
         if probe.observations

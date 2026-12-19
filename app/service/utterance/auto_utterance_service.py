@@ -12,6 +12,7 @@ from app.agent.graph.realtime_agent_graph import (
     get_realtime_agent_graph,
 )
 from app.core.config import settings
+from app.service.websocket.guide_delivery import requester_only
 from app.core.logger import get_logger
 from app.core.performance import performance_tracker
 from app.core.response.code import ResponseCode
@@ -415,7 +416,7 @@ class AutoUtteranceService:
                     user_id=user_id,
                     message=event,
                 )
-                if settings.ROOM_EVENT_BROADCAST_ENABLED:
+                if settings.ROOM_EVENT_BROADCAST_ENABLED and not requester_only(event):
                     await self.ws_manager.broadcast(
                         room_id=room_id,
                         message=event,
