@@ -45,12 +45,15 @@ class RoomRepository:
         *,
         room_id: UUID,
         user_id: UUID,
+        lock: bool = False,
     ) -> RoomMember | None:
         stmt = select(RoomMember).where(
             RoomMember.room_id == room_id,
             RoomMember.user_id == user_id,
             RoomMember.state == RoomMemberState.JOINED,
         )
+        if lock:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
         return db.scalar(stmt)
 
     def find_rooms(self, db: Session) -> list[Room]:

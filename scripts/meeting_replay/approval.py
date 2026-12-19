@@ -1,10 +1,14 @@
 """#81·#83의 승인 API 연결 전 사용되는 검증용 입력 어댑터."""
 
+from uuid import uuid4
+
 from sqlalchemy import select
 
+from app.agent.schema.working_memory_schema import Claim
 from app.model import Topic
 from app.repository.room_repository import RoomRepository
 from app.service.agent.memory_retrieval_service import MemoryRetrievalService
+from app.service.agent.working_memory_service import WorkingMemoryService
 from scripts.meeting_replay.budget import ROOM, USERS
 from scripts.meeting_replay.contracts import Observation, contract_failure
 from scripts.meeting_replay.runner import Event, replay
@@ -89,32 +93,63 @@ async def check_approvals(meeting):
 
 
 class DecisionAdapter:
-    """#83의 실제 승인 서비스가 없을 때 발화와 독립적인 방장 입력을 기록한다.
-
-    효과를 검증할 기준 금액은 평가기에만 남기고, Agent 검색 결과는 덮어쓰지 않는다.
-    """
+    """발화만 있는 원래 재생과 별개로 명시적인 방장 이벤트를 주입한다."""
 
     def __init__(self, meeting):
         self.meeting = meeting
         self.approved = None
+        self.version = 0
+        self.checkpoints = []
+
+    def decide(self, actor, approve):
+        source = self.meeting.agent.last["utterance_id"]
+        with self.meeting.sessions.begin() as db:
+            service = WorkingMemoryService(db, room_id=ROOM, actor_id=USERS[actor])
+            value = self.meeting.agent.last["normalized_text"].split("원")[0].split()[-1]
+            proposal = service.propose(
+                event_id=uuid4(),
+                utterance_id=source,
+                claim=Claim(
+                    target="선반", dimension="제작 예산", value=value, unit="원", kind="CONSTRAINT"
+                ),
+                expected_version=self.version,
+            )
+            pending = service.request_confirmation(
+                event_id=uuid4(),
+                proposal_id=proposal.proposal_id,
+                expected_version=proposal.version,
+            )
+            params = dict(
+                event_id=uuid4(),
+                proposal_id=proposal.proposal_id,
+                expected_version=pending.version,
+                approve=approve,
+            )
+            decision = service.decide(**params)
+            if service.decide(**params).event_id != decision.event_id:
+                raise AssertionError("duplicate decision")
+            self.version = decision.version
+
+    def current(self):
+        items = MemoryRetrievalService(session_factory=self.meeting.sessions).read_as_of(
+            room_id=ROOM, user_id=USERS["engineer"]
+        )
+        return [int(i.claim["value"]) for i in items if i.is_decision_basis]
 
     async def dispatch(self, event):
-        if event.kind not in {"confirm_limit", "reject_limit"}:
-            return await self.meeting.dispatch(event)
-        with self.meeting.sessions() as db:
-            member = RoomRepository().find_joined_member_by_user_id(
-                db, room_id=ROOM, user_id=USERS[event.actor]
-            )
-            if not member or member.role != "LEADER":
-                raise PermissionError()
-        if (
-            not self.meeting.worker
-            or self.meeting.worker.done()
-            or self.approved is not None
-        ):
-            raise ValueError("decision outside paused batch")
-        self.approved = event.kind == "confirm_limit"
-        return {"approved": self.approved}
+        if event.kind in {"confirm_limit", "reject_limit"}:
+            if not self.meeting.worker or self.meeting.worker.done() or self.approved is not None:
+                raise ValueError("decision outside paused batch")
+            self.approved = event.kind == "confirm_limit"
+            self.decide(event.actor, self.approved)
+            self.checkpoints.append(self.current())
+            return {"approved": self.approved}
+        result = await self.meeting.dispatch(event)
+        if event.kind == "utterance" and event.at_ms == 299000:
+            self.decide(event.actor, True)
+        if event.kind == "batch_finish":
+            self.checkpoints.append(self.current())
+        return result
 
 
 async def decision_pair(factory, events):
@@ -127,20 +162,20 @@ async def decision_pair(factory, events):
 
             meeting = BudgetMeeting(sessions)
             try:
-                rows = await replay(timeline, DecisionAdapter(meeting).dispatch)
+                adapter = DecisionAdapter(meeting)
+                rows = await replay(timeline, adapter.dispatch)
             finally:
                 await meeting.close()
         expected = 12000 if decision == "confirm_limit" else 10000
         results.append(
             {
-                "level": "simulated-decision-real-retrieval",
+                "level": "db-decision-real-retrieval",
+                "checkpoints": adapter.checkpoints,
                 "decision": decision,
                 "accepted": rows[6]["observed"].get("approved"),
                 "failed_steps": sum(bool(row["error"]) for row in rows),
                 "expected_limit": expected,
-                "retrieved": [
-                    row["observed"].get("retrieved_budget") for row in rows[-2:]
-                ],
+                "retrieved": [row["observed"].get("retrieved_budget") for row in rows[-2:]],
                 "warnings": [row["observed"].get("guides") for row in rows[-2:]],
                 "expected_warnings": [
                     [] if expected == 12000 else ["CONSTRAINT_VIOLATION"],

@@ -20,6 +20,7 @@ from app.repository.agent_repository import AgentRepository
 from app.schema.agent.ws_event_agent_payload import AgentGuidePayload
 from app.schema.websocket.ws_event import AgentGuideWSEvent
 from app.service.agent.asset_generation_adapter import AssetGenerationAdapter
+from app.service.agent.working_memory_service import WorkingMemoryService
 from app.db.session import SessionLocal
 from app.core.logger import get_logger
 
@@ -74,6 +75,7 @@ class RealtimeAgentResultService:
             if annotation is not None:
                 await asyncio.to_thread(
                     self._persist_annotation,
+                    room_id=room_id, user_id=user_id,
                     utterance_id=utterance_id,
                     annotation=annotation,
                 )
@@ -250,12 +252,15 @@ class RealtimeAgentResultService:
     def _persist_annotation(
         self,
         *,
+        room_id: UUID, user_id: UUID,
         utterance_id: UUID,
         annotation: AnnotationDraft,
     ) -> None:
         """주석 저장 실패가 Agent 응답을 막지 않도록 분리해서 처리한다."""
         db = self.session_factory()
         try:
+            if annotation.dialogue_move in ("PROPOSE", "DECIDE"):
+                WorkingMemoryService(db, room_id=room_id, actor_id=user_id).observe(utterance_id=utterance_id)
             self.agent_repository.upsert_annotation(
                 db,
                 utterance_id=utterance_id,

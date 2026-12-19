@@ -246,6 +246,8 @@ class MemoryRepository:
                 SemanticMemory.topic_id == topic_id,
                 SemanticMemory.memory_type == memory_type,
                 SemanticMemory.status == MemoryStatus.ACTIVE,
+                SemanticMemory.target_scope.is_(None),
+                SemanticMemory.design_dimension.is_(None),
             )
             .order_by(SemanticMemory.created_at.desc())
             .limit(1)
@@ -306,7 +308,7 @@ class MemoryRepository:
             .all()
         )
         records = [
-            self._fact_record(fact, similarity=1.0 - float(cosine_distance))
+            self.fact_record(fact, similarity=1.0 - float(cosine_distance))
             for fact, cosine_distance in rows
         ]
         vector_count = len(records)
@@ -442,7 +444,7 @@ class MemoryRepository:
             .all()
         )
         return (
-            [self._fact_record(fact) for fact in facts],
+            [self.fact_record(fact) for fact in facts],
             [
                 FactLinkRecord(
                     from_fact_id=link.from_fact_id,
@@ -494,7 +496,7 @@ class MemoryRepository:
             .limit(top_k - len(records))
             .all()
         )
-        return [*records, *(self._fact_record(fact) for fact in fallback)]
+        return [*records, *(self.fact_record(fact) for fact in fallback)]
 
     def _append_memory_fallback(
         self,
@@ -549,7 +551,7 @@ class MemoryRepository:
         ]
         return max(similarities) if similarities else None
 
-    def _fact_record(
+    def fact_record(
         self,
         fact: DesignFact,
         *,

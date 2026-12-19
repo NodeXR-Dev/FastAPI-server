@@ -4,6 +4,9 @@ from langchain_core.prompts import ChatPromptTemplate
 FACT_RELATIONSHIP_RULES = """
 - SUPPORTS: ARGUMENT_FOR or RATIONALE -> PROPOSAL, DECISION, or CONFLICT
 - OPPOSES: ARGUMENT_AGAINST -> PROPOSAL, DECISION, or CONFLICT
+- CONTRADICTS: a logically incompatible PROPOSAL, DECISION or CONSTRAINT -> the earlier incompatible claim of one of these types
+- CHALLENGES: ARGUMENT_AGAINST or ISSUE -> PROPOSAL, DECISION or CONSTRAINT
+- Never emit SUPERSEDES. Only the server may commit replacements.
 - CONSTRAINS: CONSTRAINT -> PROPOSAL or DECISION
 - CONFLICTS_WITH: PROPOSAL, DECISION, CONSTRAINT, or CONFLICT -> a different one of those types
 - RATIONALE_OF: RATIONALE -> PROPOSAL or DECISION

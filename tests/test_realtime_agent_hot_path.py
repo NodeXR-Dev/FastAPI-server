@@ -1294,3 +1294,17 @@ def test_guard_alert_uses_spec_decision_conflict_name():
     alerts = graph.create_alert(state)["alerts"]
 
     assert alerts[0].alert_type == "DECISION_CONFLICT"
+
+
+def test_guard_uses_only_confirmed_decisions_as_violation_evidence():
+    active,confirmed=uuid4(),uuid4()
+    retrieval=Mock()
+    retrieval.retrieve_guard_facts.return_value=[
+        FactRecord(design_fact_id=uid, fact_type="DECISION",status=status,content="폭 30cm")
+        for uid,status in [(active,"ACTIVE"),(confirmed,"CONFIRMED")]
+    ]
+    llm=StructuredFakeLLM(lambda _:GuardResult(violated=True,violation_type="DECISION",
+        related_fact_ids=[active,confirmed],confidence=0.99,reason="폭 변경"))
+    graph=MemoryGuardGraph(retrieval_service=retrieval,llm=llm).graph
+    result=asyncio.run(graph.ainvoke(make_state()))
+    assert [alert.related_fact_id for alert in result["alerts"]]==[confirmed]
