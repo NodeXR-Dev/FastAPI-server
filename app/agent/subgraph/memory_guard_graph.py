@@ -5,6 +5,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.agent.llm.provider import get_agent_llm
 from app.agent.prompt.memory_guard_prompt import MEMORY_GUARD_PROMPT
+from app.agent.schema.evidence_schema import EvidenceQuery
 from app.agent.schema.realtime_agent_schema import AlertDraft, GuardResult
 from app.agent.state.realtime_agent_state import RealtimeAgentState
 from app.core.config import settings
@@ -55,12 +56,10 @@ class MemoryGuardGraph:
 
     async def retrieve_facts(self, state: RealtimeAgentState) -> dict:
         try:
-            facts = await asyncio.to_thread(
-                self.retrieval_service.retrieve_guard_facts,
-                room_id=state["room_id"],
-                topic_id=state["topic_id"],
-                embedding=state["embedding"],
+            bundle = await asyncio.to_thread(
+                self.retrieval_service.search, EvidenceQuery.from_state(state, "guard")
             )
+            facts = bundle.facts
             logger.info(
                 "[memory_guard_retrieved] room_id=%s | utterance_id=%s "
                 "| fact_count=%s | top_similarity=%s | llm_skipped=%s",

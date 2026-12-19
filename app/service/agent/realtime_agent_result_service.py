@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from sqlalchemy.orm import Session
 from langsmith import trace
 
+from app.agent.schema.evidence_schema import RawSource
 from app.agent.schema.realtime_agent_schema import (
     AgentResponse,
     AlertDraft,
@@ -53,7 +54,7 @@ class RealtimeAgentResultService:
         current_utterance_created_at: datetime | None = None,
         retrieved_facts: list[FactRecord] | None = None,
         retrieved_memories: list[MemoryRecord] | None = None,
-        source_utterances: list[SourceUtteranceRecord] | None = None,
+        source_utterances: list[SourceUtteranceRecord | RawSource] | None = None,
     ) -> list[dict]:
         with trace(
             name="BuildAgentGuideEvents",
@@ -137,11 +138,8 @@ class RealtimeAgentResultService:
                         if alert.related_fact_id in fact_by_id
                         else [],
                         memories=[],
-                        utterances=[
-                            item
-                            for item in (source_utterances or [])
-                            if item.design_fact_id == alert.related_fact_id
-                        ],
+                        # Guard 경고에 동시에 실행한 개인 검색 원문을 합치지 않는다.
+                        utterances=[],
                     ),
                 )
                 for agent_alert_id, alert in persisted_alerts
@@ -162,12 +160,14 @@ class RealtimeAgentResultService:
                         evidence=self._evidence(
                             current_utterance=current_utterance,
                             facts=cited,
-                            memories=retrieved_memories or [],
-                            utterances=[
-                                item
+                            memories=(retrieved_memories or [])
+                            if response.response_type.endswith("_RECALL")
+                            else [],
+                            utterances=list({
+                                item.utterance_id: item
                                 for item in (source_utterances or [])
                                 if item.utterance_id in cited_utterance_ids
-                            ],
+                            }.values()),
                         ),
                     )
                 )
@@ -209,7 +209,7 @@ class RealtimeAgentResultService:
         current_utterance: dict,
         facts: list[FactRecord],
         memories: list[MemoryRecord],
-        utterances: list[SourceUtteranceRecord],
+        utterances: list[SourceUtteranceRecord | RawSource],
     ) -> dict:
         """클라이언트 AGENT_GUIDE 스펙의 evidence 구조로 조립한다."""
         return {

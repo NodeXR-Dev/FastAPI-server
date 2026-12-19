@@ -5,6 +5,7 @@ from uuid import UUID
 
 from typing_extensions import TypedDict
 
+from app.agent.schema.evidence_schema import RawSource
 from app.agent.schema.realtime_agent_schema import (
     AgentResponse,
     AlertDraft,
@@ -37,7 +38,7 @@ class RealtimeAgentState(TypedDict):
     retrieved_facts: Annotated[list[FactRecord], operator.add]
     retrieved_memories: Annotated[list[MemoryRecord], operator.add]
     fact_links: Annotated[list[FactLinkRecord], operator.add]
-    source_utterances: Annotated[list[SourceUtteranceRecord], operator.add]
+    source_utterances: Annotated[list[SourceUtteranceRecord | RawSource], operator.add]
     alerts: Annotated[list[AlertDraft], operator.add]
     responses: Annotated[list[AgentResponse], operator.add]
     generation_requests: Annotated[list[GenerationRequest], operator.add]

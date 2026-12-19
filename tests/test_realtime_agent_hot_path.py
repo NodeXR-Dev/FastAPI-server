@@ -1,4 +1,5 @@
 import asyncio
+import json
 from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
@@ -8,6 +9,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
 
+from app.agent.schema.evidence_schema import EvidenceBundle, SourceCheck
 from app.agent.graph.realtime_agent_graph import RealtimeAgentGraph
 from app.agent.node.trigger_router_node import TriggerRouterNode
 from app.agent.schema.realtime_agent_schema import (
@@ -189,7 +191,7 @@ def test_trigger_router_supports_no_single_and_multi_trigger(text, expected, mon
 def test_memory_guard_creates_alert_for_grounded_high_confidence_violation():
     fact_id = uuid4()
     retrieval_service = Mock()
-    retrieval_service.retrieve_guard_facts.return_value = [
+    retrieval_service.search.return_value = EvidenceBundle(facts=[
         FactRecord(
             design_fact_id=fact_id,
             topic_id=uuid4(),
@@ -197,7 +199,7 @@ def test_memory_guard_creates_alert_for_grounded_high_confidence_violation():
             status="ACTIVE",
             content="목재만 사용한다.",
         )
-    ]
+    ])
     llm = StructuredFakeLLM(
         lambda _prompt: GuardResult(
             violated=True,
@@ -224,7 +226,7 @@ def test_memory_guard_creates_alert_for_grounded_high_confidence_violation():
 
 def test_memory_guard_without_relevant_fact_does_not_call_llm_or_create_alert():
     retrieval_service = Mock()
-    retrieval_service.retrieve_guard_facts.return_value = []
+    retrieval_service.search.return_value = EvidenceBundle(facts=[])
     llm = StructuredFakeLLM(Mock(side_effect=AssertionError("LLM should not run")))
     graph = MemoryGuardGraph(
         retrieval_service=retrieval_service,
@@ -254,8 +256,7 @@ def test_rationale_recall_tracks_fact_links_and_source_utterance_provenance():
         content="가볍고 재활용하기 쉽다.",
     )
     retrieval_service = Mock()
-    retrieval_service.retrieve_rationale_seeds.return_value = ([decision], [])
-    retrieval_service.retrieve_related_context.return_value = (
+    facts, links, sources = (
         [decision, rationale],
         [
             FactLinkRecord(
@@ -273,12 +274,18 @@ def test_rationale_recall_tracks_fact_links_and_source_utterance_provenance():
             )
         ],
     )
+    state = make_state(normalized_text="왜 정했지?")
+    retrieval_service.search.return_value = EvidenceBundle(
+        recipient_id=state["user_id"], facts=facts, links=links,
+        checks=[SourceCheck(source=sources[0], verified=True, relation="support")],
+    )
+    answer = json.dumps(dict(sufficient=True, source_ids=[source_id], fact_ids=[decision_id, rationale_id]), default=str)
     graph = RationaleRecallGraph(
         retrieval_service=retrieval_service,
-        llm=RunnableLambda(lambda _prompt: AIMessage(content="가볍고 재활용하기 쉽기 때문입니다.")),
+        llm=RunnableLambda(lambda _prompt: AIMessage(content=answer)),
     ).graph
 
-    result = asyncio.run(graph.ainvoke(make_state(normalized_text="왜 정했지?")))
+    result = asyncio.run(graph.ainvoke(state))
 
     assert result["fact_links"][0].link_type == "RATIONALE_OF"
     assert result["responses"][0].source_utterance_ids == [source_id]
@@ -297,8 +304,7 @@ def test_conflict_recall_preserves_support_and_opposition_relationships():
         content="재료 선택 논쟁",
     )
     retrieval_service = Mock()
-    retrieval_service.retrieve_conflict_seeds.return_value = [conflict]
-    retrieval_service.retrieve_related_context.return_value = (
+    facts, links, sources = (
         [
             conflict,
             FactRecord(
@@ -335,12 +341,18 @@ def test_conflict_recall_preserves_support_and_opposition_relationships():
             )
         ],
     )
+    state = make_state(normalized_text="반대가 뭐였지?")
+    retrieval_service.search.return_value = EvidenceBundle(
+        recipient_id=state["user_id"], facts=facts, links=links,
+        checks=[SourceCheck(source=sources[0], verified=True, relation="oppose")],
+    )
+    answer = json.dumps(dict(sufficient=True, source_ids=[source_id], fact_ids=[conflict_id, against_id]), default=str)
     graph = ConflictRecallGraph(
         retrieval_service=retrieval_service,
-        llm=RunnableLambda(lambda _prompt: AIMessage(content="찬성은 경량성, 반대는 가격이었습니다.")),
+        llm=RunnableLambda(lambda _prompt: AIMessage(content=answer)),
     ).graph
 
-    result = asyncio.run(graph.ainvoke(make_state(normalized_text="반대가 뭐였지?")))
+    result = asyncio.run(graph.ainvoke(state))
 
     assert {link.link_type for link in result["fact_links"]} == {"SUPPORTS", "OPPOSES"}
     assert result["responses"][0].source_utterance_ids == [source_id]

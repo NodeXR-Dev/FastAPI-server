@@ -1,5 +1,7 @@
 """심어둔 제약에 위반 발화가 실제로 걸리는지 확인한다."""
 import asyncio, sys, uuid
+from datetime import datetime, timezone
+from app.agent.schema.evidence_schema import EvidenceQuery
 from app.service.utterance.embedding_service import EmbeddingService
 from app.service.agent.memory_retrieval_service import MemoryRetrievalService
 from app.agent.subgraph.memory_guard_graph import MemoryGuardGraph
@@ -13,7 +15,7 @@ CASES = [
     "수거통 색깔은 초록색으로 하자.",   # 위반 아님(대조군)
 ]
 
-async def main(room_id: uuid.UUID) -> None:
+async def main(room_id: uuid.UUID, user_id: uuid.UUID) -> None:
     embedder = EmbeddingService()
     db = SessionLocal()
     topic_id = db.scalars(
@@ -26,20 +28,22 @@ async def main(room_id: uuid.UUID) -> None:
 
     for text in CASES:
         embedding = embedder.embed_text(text)
-        facts = retrieval.retrieve_guard_facts(
-            room_id=room_id, topic_id=topic_id, embedding=embedding
-        )
+        facts = retrieval.search(EvidenceQuery(
+            room_id=room_id, requester_id=user_id, purpose="guard", mode="internal",
+            text=text, topic_context=(topic_id,) if topic_id else (), embedding=embedding,
+            cutoff=datetime.now(timezone.utc),
+        )).facts
         print("\n" + "=" * 72)
         print(f"발화: {text}")
         print(f"검색된 제약/결정 {len(facts)}건")
         for fact in facts:
-            print(f"   [{fact.fact_type}] sim={fact.similarity:.3f} {fact.content[:44]}")
+            print(f"   [{fact.fact_type}] sim={fact.similarity} {fact.content[:44]}")
 
         state = {
             "room_id": room_id,
             "topic_id": topic_id,
             "utterance_id": uuid.uuid4(),
-            "user_id": uuid.uuid4(),
+            "user_id": user_id,
             "normalized_text": text,
             "embedding": embedding,
             "retrieved_facts": facts,
@@ -56,4 +60,4 @@ async def main(room_id: uuid.UUID) -> None:
         print(f"   >>> 사유: {verdict.reason}")
 
 if __name__ == "__main__":
-    asyncio.run(main(uuid.UUID(sys.argv[1])))
+    asyncio.run(main(uuid.UUID(sys.argv[1]),uuid.UUID(sys.argv[2])))

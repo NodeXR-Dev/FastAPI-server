@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     # 0.25는 단일주제 회의를 1개로 유지하면서 완전 병합은 피하는 가장 높은 값이다.
     TOPIC_SIMILARITY_THRESHOLD: float = 0.25
     AGENT_RETRIEVAL_TOP_K: int = 5
+    AGENT_NLI_LOCAL_PATH: str | None = None
+    AGENT_HYBRID_SEARCH: bool = True
+    AGENT_EVIDENCE_MIN_SIMILARITY: float = 0.25
     AGENT_RETRIEVAL_FALLBACK_ENABLED: bool = False
     AGENT_RETRIEVAL_MIN_SIMILARITY: float = 0.0
     MEMORY_GUARD_ALERT_THRESHOLD: float = 0.8

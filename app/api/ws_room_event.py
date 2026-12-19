@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.service.websocket.guide_delivery import requester_only
 from app.core.logger import get_logger
 from app.core.response.ws_exception_handler import handle_ws_exception
 from app.core.response.ws_exceptions import (
@@ -355,7 +356,7 @@ async def send_server_events(
                     server_event,
                 )
                 broadcast_count = 0
-                if settings.ROOM_EVENT_BROADCAST_ENABLED:
+                if settings.ROOM_EVENT_BROADCAST_ENABLED and not requester_only(server_event):
                     broadcast_count = await _broadcast_to_other_participants(
                         websocket=websocket,
                         server_event=server_event,
