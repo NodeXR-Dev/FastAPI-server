@@ -1,0 +1,14 @@
+[
+  {"at_ms":0,"kind":"utterance","actor":"designer","text":"지원금은 10만원입니다."},
+  {"at_ms":18000,"kind":"utterance","actor":"leader","text":"총예산 10만원으로 제안합니다."},
+  {"at_ms":19000,"kind":"approval","actor":"leader","text":"100000"},
+  {"at_ms":20000,"kind":"utterance","actor":"engineer","text":"12만원도 고려해 보죠."},
+  {"at_ms":21000,"kind":"utterance","actor":"engineer","text":"11만원으로 바로 주문해요."},
+  {"at_ms":33000,"kind":"unresolved_shift"},
+  {"at_ms":66000,"kind":"utterance","actor":"leader","text":"기존 10만원을 12만원으로 변경할까요?"},
+  {"at_ms":67000,"kind":"approval","actor":"leader","text":"120000"},
+  {"at_ms":68000,"kind":"utterance","actor":"engineer","text":"11만원으로 바로 주문해요."},
+  {"at_ms":80000,"kind":"summary_requested","actor":"designer"},
+  {"at_ms":145000,"kind":"utterance","actor":"engineer","text":"14만원짜리로 주문해요."},
+  {"at_ms":321000,"kind":"end"}
+]

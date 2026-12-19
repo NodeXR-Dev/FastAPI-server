@@ -18,6 +18,7 @@ from app.core.response.code import ResponseCode
 from app.core.response.exceptions import BadRequestException, NotFoundException
 from app.model.enum import UtteranceState
 from app.repository.room_repository import RoomRepository
+from app.repository.reflection_batch_repository import ReflectionBatchRepository
 from app.repository.utterance_repository import UtteranceRepository
 from app.schema.utterance.ws_event_utterance_payload import AutoUtterancePayload
 from app.service.utterance.embedding_service import EmbeddingService
@@ -216,6 +217,18 @@ class AutoUtteranceService:
                             embedding=embedding,
                             room_locked=True,
                         )
+                if is_agent_command and wake_word.command_text.rstrip(".!? ").replace(" ", "") in {
+                    "정리해줘", "이주제정리해줘", "지금까지정리해줘",
+                }:
+                    recent = self.utterance_repository.find_recent_by_room(
+                        self.db, room_id=room_id, limit=10, exclude_utterance_id=utterance.utterance_id,
+                    )
+                    target = next((row.topic_id for row in reversed(recent)
+                                   if row.state != UtteranceState.SKIP and row.topic_id), topic_id)
+                    ReflectionBatchRepository.enqueue(
+                        self.db, room_id=room_id, topic_id=target,
+                        request_id=utterance.utterance_id, reason="summary_requested",
+                    )
                 # Agent는 부가 기능이다. 핵심 발화/Topic 상태를 먼저 확정한다.
                 self.db.commit()
             except Exception:

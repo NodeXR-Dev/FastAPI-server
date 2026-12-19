@@ -1,0 +1,267 @@
+{
+  "id": "NX-E08-dev-v1",
+  "date_kst": "2026-12-19",
+  "base": "af9397b78078ff6cdc89079c288cdcc563f64053",
+  "candidate": "29dfbae97df574d37b0d0f8602a3cba76da3d0c6",
+  "inputs": {
+    "budget.json": "d50752228bb32c90d10551133ebfae03bf52a893180f445021fd28a328446f07",
+    "memory.json": "72c41ae374677044e69d86bdde618a9ef16a96d55093db78d70c5cf252a4d01e",
+    "memory.labels.json": "b668bf8d088b2a5b731a35ebea5e81a4709bf23eba1ffbfd735b5e2453ed5ad4"
+  },
+  "review": "pending",
+  "seed": "fixed chronological order; no sampling",
+  "environment": {
+    "python": "3.12.16",
+    "postgresql": "16.2",
+    "pgvector_server": "0.6.2",
+    "pgvector_python": "0.5.1",
+    "fastapi": "0.168.3",
+    "langgraph": "1.3.5",
+    "pytest": "9.2.0",
+    "sqlalchemy": "2.1.10",
+    "psycopg": "3.3.10",
+    "cpu_count": 9,
+    "os": "Debian 13 x86_64"
+  },
+  "baseline_db": {
+    "tests": 299,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "candidate_db": {
+    "tests": 313,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "baseline_decisions": [
+    {
+      "level": "simulated-decision-real-retrieval",
+      "decision": "confirm_limit",
+      "accepted": true,
+      "failed_steps": 0,
+      "expected_limit": 12000,
+      "retrieved": [
+        [
+          10000
+        ],
+        [
+          10000
+        ]
+      ],
+      "warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ],
+      "expected_warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ]
+    },
+    {
+      "level": "simulated-decision-real-retrieval",
+      "decision": "reject_limit",
+      "accepted": false,
+      "failed_steps": 0,
+      "expected_limit": 10000,
+      "retrieved": [
+        [
+          10000
+        ],
+        [
+          10000
+        ]
+      ],
+      "warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ],
+      "expected_warnings": [
+        [
+          "CONSTRAINT_VIOLATION"
+        ],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ]
+    }
+  ],
+  "repeats": {
+    "A": {
+      "repeats": [
+        {
+          "run": 1,
+          "hits": 3,
+          "checks": 14,
+          "batch_calls": 5,
+          "read_p95_ms": 4.9995
+        },
+        {
+          "run": 2,
+          "hits": 3,
+          "checks": 14,
+          "batch_calls": 5,
+          "read_p95_ms": 2.6239
+        },
+        {
+          "run": 3,
+          "hits": 3,
+          "checks": 14,
+          "batch_calls": 5,
+          "read_p95_ms": 2.9495
+        }
+      ],
+      "hits_sd": 0.0,
+      "batch_calls_sd": 0.0
+    },
+    "B": {
+      "repeats": [
+        {
+          "run": 1,
+          "hits": 5,
+          "checks": 14,
+          "batch_calls": 11,
+          "read_p95_ms": 3.0094
+        },
+        {
+          "run": 2,
+          "hits": 5,
+          "checks": 14,
+          "batch_calls": 11,
+          "read_p95_ms": 3.8314
+        },
+        {
+          "run": 3,
+          "hits": 5,
+          "checks": 14,
+          "batch_calls": 11,
+          "read_p95_ms": 2.8267
+        }
+      ],
+      "hits_sd": 0.0,
+      "batch_calls_sd": 0.0
+    },
+    "C": {
+      "repeats": [
+        {
+          "run": 1,
+          "hits": 10,
+          "checks": 14,
+          "batch_calls": 19,
+          "read_p95_ms": 2.5191
+        },
+        {
+          "run": 2,
+          "hits": 10,
+          "checks": 14,
+          "batch_calls": 19,
+          "read_p95_ms": 2.495
+        },
+        {
+          "run": 3,
+          "hits": 10,
+          "checks": 14,
+          "batch_calls": 19,
+          "read_p95_ms": 2.5519
+        }
+      ],
+      "hits_sd": 0.0,
+      "batch_calls_sd": 0.0
+    },
+    "D-raw": {
+      "repeats": [
+        {
+          "run": 1,
+          "hits": 10,
+          "checks": 14,
+          "batch_calls": 5,
+          "read_p95_ms": 9.0459
+        },
+        {
+          "run": 2,
+          "hits": 10,
+          "checks": 14,
+          "batch_calls": 5,
+          "read_p95_ms": 6.2922
+        },
+        {
+          "run": 3,
+          "hits": 10,
+          "checks": 14,
+          "batch_calls": 5,
+          "read_p95_ms": 5.9827
+        }
+      ],
+      "hits_sd": 0.0,
+      "batch_calls_sd": 0.0
+    },
+    "D": {
+      "repeats": [
+        {
+          "run": 1,
+          "hits": 14,
+          "checks": 14,
+          "batch_calls": 5,
+          "read_p95_ms": 6.8277
+        },
+        {
+          "run": 2,
+          "hits": 14,
+          "checks": 14,
+          "batch_calls": 5,
+          "read_p95_ms": 6.0315
+        },
+        {
+          "run": 3,
+          "hits": 14,
+          "checks": 14,
+          "batch_calls": 5,
+          "read_p95_ms": 6.4261
+        }
+      ],
+      "hits_sd": 0.0,
+      "batch_calls_sd": 0.0
+    },
+    "E": {
+      "repeats": [
+        {
+          "run": 1,
+          "hits": 14,
+          "checks": 14,
+          "batch_calls": 9,
+          "read_p95_ms": 6.7293
+        },
+        {
+          "run": 2,
+          "hits": 14,
+          "checks": 14,
+          "batch_calls": 9,
+          "read_p95_ms": 6.2737
+        },
+        {
+          "run": 3,
+          "hits": 14,
+          "checks": 14,
+          "batch_calls": 9,
+          "read_p95_ms": 6.6569
+        }
+      ],
+      "hits_sd": 0.0,
+      "batch_calls_sd": 0.0
+    }
+  },
+  "setup_notes": [
+    "Initial test collection needed socksio for the environment proxy. The first isolated DB exited with its launcher. The host process and tests were then run in one shell using loopback TCP.",
+    "The first separate #80 model smoke omitted required similarity. With similarity=0.5, repeated polls consumed the event once and left the new topic pending."
+  ],
+  "fixed_guard_warning_mismatch": "After refusal, the fixed chat responder does not flag 11000 over 10000. The budget retrieval was correct.",
+  "pricing": null,
+  "paid_calls": 0
+}

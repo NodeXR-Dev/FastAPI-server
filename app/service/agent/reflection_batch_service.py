@@ -3,10 +3,10 @@ import json
 import re
 from collections.abc import Callable
 from datetime import datetime, timezone
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from sqlalchemy.orm import Session
 from langsmith import trace
+from sqlalchemy.orm import Session
 
 from app.agent.node.reflection_batch_node import ReflectionBatchNode
 from app.agent.schema.reflection_batch_schema import (
@@ -30,6 +30,7 @@ from app.agent.schema.reflection_batch_schema import (
     TopicResegmentResult,
     TopicSummaryProposal,
 )
+from app.agent.state.reflection_batch_state import BatchPlan
 from app.core.config import settings
 from app.core.logger import get_logger
 from app.db.session import SessionLocal
@@ -39,15 +40,20 @@ from app.model.enum import (
     SemanticMemoryType,
     TopicStatus,
 )
-from app.model.memory import DesignFact, Utterance
+from app.model.memory import DesignFact, Topic, Utterance
 from app.repository.graph_repository import GraphRepository
 from app.repository.memory_repository import MemoryRepository
 from app.repository.topic_repository import TopicRepository
 from app.repository.utterance_repository import UtteranceRepository
+from app.repository.working_memory_repository import WorkingMemoryRepository
 from app.service.utterance.embedding_service import EmbeddingService
 from app.service.utterance.topic_routing_service import TopicRoutingService
 
 logger = get_logger(__name__)
+
+
+class StaleReflectionError(RuntimeError):
+    """분석 중 결정 이력이 바뀌었으므로 입력부터 다시 읽어야 한다."""
 
 
 class InvalidFactRelationshipError(ValueError):
@@ -93,6 +99,16 @@ class ReflectionBatchService:
                 DesignFactType.ISSUE,
             },
         ),
+        DesignFactLinkType.CONTRADICTS: (
+            {DesignFactType.PROPOSAL, DesignFactType.DECISION, DesignFactType.CONSTRAINT},
+            {DesignFactType.PROPOSAL, DesignFactType.DECISION, DesignFactType.CONSTRAINT},
+        ),
+        DesignFactLinkType.CHALLENGES: (
+            {DesignFactType.ARGUMENT_AGAINST, DesignFactType.ISSUE},
+            {DesignFactType.PROPOSAL, DesignFactType.DECISION, DesignFactType.CONSTRAINT},
+        ),
+        # SUPERSEDES는 실제 교체 트랜잭션만 발행한다.
+        DesignFactLinkType.SUPERSEDES: (set(), set()),
         DesignFactLinkType.OPPOSES: (
             {DesignFactType.ARGUMENT_AGAINST},
             {
@@ -174,6 +190,7 @@ class ReflectionBatchService:
         try:
             room_ids = set(self.utterance_repository.find_unprocessed_room_ids(db))
             room_ids.update(self.graph_repository.find_unprocessed_event_room_ids(db))
+            room_ids.update(f.room_id for f in WorkingMemoryRepository.pending_confirmations(db))
             return sorted(room_ids, key=str)
         finally:
             db.close()
@@ -182,24 +199,38 @@ class ReflectionBatchService:
         self,
         *,
         room_id: UUID,
+        plan: BatchPlan | None = None,
     ) -> tuple[list[BatchUtteranceRecord], list[BatchGraphEventRecord], list[UUID]]:
         db = self.session_factory()
         try:
+            plan = plan or BatchPlan()
+            plan.sequence = WorkingMemoryRepository.decision_cursor(db, room_id)
+            for event in WorkingMemoryRepository.visible(db, room_id, plan.sequence, history=True, actions=("propose", "approve")):
+                if event.action == "propose":
+                    plan.protected_sources.update(UUID(uid) for uid in event.source_ids)
+                if event.action == "approve" and event.until is None and not event.claim["condition"]:
+                    plan.confirmed_keys.add((event.claim["target"], event.claim["dimension"]))
+            plan.confirmations = [f.design_fact_id for f in
+                WorkingMemoryRepository.pending_confirmations(db, room_id, plan.topic_filter)]
             utterances = self.utterance_repository.find_unprocessed_by_room(
                 db,
                 room_id=room_id,
                 limit=settings.REFLECTION_BATCH_MAX_UTTERANCES,
+                topic_ids=plan.topic_filter,
             )
+            plan.original = {u.utterance_id: u.topic_id for u in utterances}
             if any(item.topic_id is None for item in utterances):
                 self._route_unassigned_utterances(
                     db,
                     room_id=room_id,
                     utterances=utterances,
+                    plan=plan,
                 )
             graph_events = self.graph_repository.find_unprocessed_events_by_room(
                 db,
                 room_id=room_id,
                 limit=settings.REFLECTION_BATCH_MAX_GRAPH_EVENTS,
+                topic_ids=plan.topic_filter,
             )
             utterance_records = [
                 BatchUtteranceRecord(
@@ -241,39 +272,29 @@ class ReflectionBatchService:
         *,
         room_id: UUID,
         utterances: list[Utterance],
+        plan: BatchPlan,
     ) -> None:
-        try:
-            self.topic_routing_service.lock_room(db, room_id=room_id)
-            for utterance in utterances:
-                if utterance.topic_id is not None:
-                    continue
-                normalized_text = (
-                    utterance.normalized_text or utterance.original_text
-                ).strip()
-                embedding = (
-                    list(utterance.embedding)
-                    if utterance.embedding is not None
-                    else self.embedding_service.embed_text(normalized_text)
+        # 같은 라우터를 짧은 임시 트랜잭션에서 실행한다. 세션 종료 시 롤백하고
+        # 최종 저장에서는 배정 결과만 적용해 분석 중 들어온 발화의 중심을 보존한다.
+        for item in utterances:
+            if item.topic_id is None:
+                plan.embeddings[item.utterance_id] = (
+                    list(item.embedding) if item.embedding is not None else
+                    self.embedding_service.embed_text((item.normalized_text or item.original_text).strip())
                 )
-                if utterance.normalized_text is None or utterance.embedding is None:
-                    self.utterance_repository.update(
-                        db,
-                        utterance_id=utterance.utterance_id,
-                        normalized_text=normalized_text,
-                        embedding=embedding,
-                    )
-                self.topic_routing_service.route_topic(
-                    db,
-                    room_id=room_id,
-                    utterance_id=utterance.utterance_id,
-                    normalized_text=normalized_text,
-                    embedding=embedding,
-                    room_locked=True,
-                )
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
+        self.topic_routing_service.lock_room(db, room_id=room_id)
+        for item in utterances:
+            if item.topic_id is not None:
+                continue
+            uid = item.utterance_id
+            text = (item.normalized_text or item.original_text).strip()
+            vector = plan.embeddings[uid]
+            self.utterance_repository.update(db, utterance_id=uid, normalized_text=text, embedding=vector)
+            self.topic_routing_service.route_topic(db, room_id=room_id, utterance_id=uid,
+                normalized_text=text, embedding=vector, room_locked=True)
+        plan.topics = [BatchTopicRecord(topic_id=t.topic_id, summary=t.summary, status=t.status)
+            for t in self.topic_repository.find_by_ids(db, room_id=room_id,
+                topic_ids=[u.topic_id for u in utterances if u.utterance_id in plan.embeddings])]
 
     def retrieve_related_context(
         self,
@@ -355,7 +376,7 @@ class ReflectionBatchService:
         context: BatchContext,
         result: TopicResegmentResult,
     ) -> tuple[BatchContext, int]:
-        """배치 발화의 topic 배정을 다시 저장하고 갱신된 context를 돌려준다.
+        """배치 발화의 topic 변경을 계획한다. 실제 저장은 persist_reflection에서 한다.
 
         기존 topic은 합치거나 이름을 바꾸지 않는다. 이미 design_fact와
         semantic_memory가 그 topic을 가리키고 있어서, 여기서 손대면 그것들이
@@ -369,64 +390,31 @@ class ReflectionBatchService:
             number: item.topic_id
             for number, item in enumerate(context.topics, start=1)
         }
-        db = self.session_factory()
         moved = 0
         new_topic_records: list[BatchTopicRecord] = []
-        try:
-            group_topic_id: dict[str, UUID] = {}
-            for assignment in result.assignments:
-                record = by_utterance.get(assignment.utterance_id)
-                if record is None:
-                    logger.warning(
-                        "[reflection_resegment_unknown_utterance] utterance_id=%s",
-                        assignment.utterance_id,
-                    )
+        group_topic_id: dict[str, UUID] = {}
+        assigned = set()
+        for assignment in result.assignments:
+            record = by_utterance.get(assignment.utterance_id)
+            if record is None or record.utterance_id in assigned:
+                continue
+            assigned.add(record.utterance_id)
+            target_id = topics_by_number.get(assignment.topic_number)
+            if target_id is None:
+                if assignment.topic_number != 0:
                     continue
-
-                if assignment.topic_number in topics_by_number:
-                    target_id = topics_by_number[assignment.topic_number]
-                else:
-                    group = assignment.new_topic_group or str(assignment.utterance_id)
-                    if group not in group_topic_id:
-                        topic = self.topic_repository.create(
-                            db,
-                            room_id=context.room_id,
-                            summary=(
-                                assignment.new_topic_summary
-                                or record.normalized_text
-                            ),
-                            centroid_embedding=self._utterance_embedding(
-                                db,
-                                utterance_id=assignment.utterance_id,
-                            ),
-                        )
-                        group_topic_id[group] = topic.topic_id
-                        new_topic_records.append(
-                            BatchTopicRecord(
-                                topic_id=topic.topic_id,
-                                summary=topic.summary,
-                                status=TopicStatus.ACTIVE,
-                            )
-                        )
-                    target_id = group_topic_id[group]
-
-                if record.topic_id == target_id:
-                    continue
-                self.utterance_repository.update(
-                    db,
-                    utterance_id=assignment.utterance_id,
-                    topic_id=target_id,
-                )
-                by_utterance[assignment.utterance_id] = record.model_copy(
-                    update={"topic_id": target_id},
-                )
+                group = assignment.new_topic_group or str(record.utterance_id)
+                if group not in group_topic_id:
+                    group_topic_id[group] = uuid4()
+                    new_topic_records.append(BatchTopicRecord(
+                        topic_id=group_topic_id[group],
+                        summary=assignment.new_topic_summary or record.normalized_text,
+                        status=TopicStatus.ACTIVE,
+                    ))
+                target_id = group_topic_id[group]
+            if record.topic_id != target_id:
+                by_utterance[record.utterance_id] = record.model_copy(update={"topic_id": target_id})
                 moved += 1
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
-        finally:
-            db.close()
 
         updated = context.model_copy(
             update={
@@ -445,11 +433,37 @@ class ReflectionBatchService:
         )
         return updated, moved
 
-    def _utterance_embedding(self, db, *, utterance_id: UUID) -> list[float]:
-        row = db.get(Utterance, utterance_id)
-        if row is None or row.embedding is None:
-            raise ValueError(f"utterance {utterance_id} has no embedding")
-        return list(row.embedding)
+    def _apply_topics(self, db, room_id, plan, context, locked):
+        records = {u.utterance_id: u for u in context.utterances}
+        if set(records) != set(plan.original):
+            raise StaleReflectionError("배치 입력이 달라졌습니다.")
+        targets = {r.topic_id for r in records.values() if r.topic_id is not None}
+        existing = {t.topic_id: t for t in self.topic_repository.find_by_ids(
+            db, room_id=room_id, topic_ids=list(targets))}
+        for topic in context.topics:
+            if topic.topic_id in targets and topic.topic_id not in existing:
+                row = Topic(topic_id=topic.topic_id, room_id=room_id, summary=topic.summary, status=topic.status)
+                db.add(row)
+                existing[topic.topic_id] = row
+        db.flush()
+        changed = set()
+        for u in locked:
+            uid = u.utterance_id
+            record = records[uid]
+            if u.topic_id != plan.original[uid] or (u.normalized_text or u.original_text).strip() != record.normalized_text:
+                raise StaleReflectionError("발화가 변경되었습니다.")
+            if uid in plan.embeddings:
+                u.embedding = plan.embeddings[uid]
+                u.normalized_text = record.normalized_text
+            if u.topic_id != record.topic_id:
+                changed.update([u.topic_id, record.topic_id])
+                u.topic_id = record.topic_id
+        db.flush()
+        for topic in self.topic_repository.find_by_ids(db, room_id=room_id,
+                topic_ids=[tid for tid in changed if tid is not None]):
+            vectors = self.topic_repository.find_utterance_embeddings(db, room_id=room_id, topic_id=topic.topic_id)
+            if vectors:
+                self.topic_repository.update_centroid(db, topic=topic, centroid_embedding=self._mean_embedding(vectors))
 
     @staticmethod
     def _log_candidate_discarded(candidate: FactCandidate, *, reason: str) -> None:
@@ -735,6 +749,14 @@ class ReflectionBatchService:
                 continue
 
             seen.add((proposal.topic_id, proposal.memory_type))
+            if any(
+                ref.reference_type == "EXISTING"
+                and existing_by_id.get(self._parse_uuid(ref.reference_id)) is not None
+                and existing_by_id[self._parse_uuid(ref.reference_id)].status == "CONFIRMED"
+                for ref in proposal.source_fact_refs
+            ):
+                # 승인된 내용은 모델 요약과 분리하여 원문 근거 그대로 투영한다.
+                continue
             accepted.append(proposal)
 
         return accepted
@@ -836,6 +858,8 @@ class ReflectionBatchService:
         prepared: PreparedReflection,
         memory_updates: list[SemanticMemoryProposal],
         topic_updates: list[TopicSummaryProposal],
+        plan: BatchPlan | None = None,
+        context: BatchContext | None = None,
     ) -> ReflectionPersistenceResult:
         memory_embeddings = {
             index: self.embedding_service.embed_text(item.content)
@@ -861,6 +885,13 @@ class ReflectionBatchService:
             if len(locked_events) != len(graph_event_ids):
                 raise ValueError("one or more graph events were already processed")
 
+            if plan is not None:
+                if context is None or context.room_id != room_id:
+                    raise ValueError("저장 대상 방의 배치 맥락이 필요합니다.")
+                if WorkingMemoryRepository.decision_cursor(db, room_id) != plan.sequence:
+                    raise StaleReflectionError("결정 이력이 변경되었습니다.")
+                self._apply_topics(db, room_id, plan, context, locked_utterances)
+
             decision_by_temp = {item.temp_id: item for item in prepared.decisions}
             required_existing_ids = {
                 item.existing_fact_id
@@ -884,6 +915,8 @@ class ReflectionBatchService:
             resolved_candidate_facts: dict[str, DesignFact] = {}
             for candidate in prepared.facts:
                 decision = decision_by_temp[candidate.temp_id]
+                if decision.existing_fact_id and existing_by_id[decision.existing_fact_id].status in ("CONFIRMED", "SUPERSEDED"):
+                    raise StaleReflectionError("배치는 승인된 결정을 수정할 수 없습니다.")
                 if decision.action == "CREATE":
                     entity = self.memory_repository.create_fact(
                         db,
@@ -922,6 +955,9 @@ class ReflectionBatchService:
                     )
                     result.created_fact_count += 1
                     result.superseded_fact_count += 1
+                    if self.memory_repository.ensure_fact_link(db, room_id=room_id, from_fact_id=entity.design_fact_id,
+                            to_fact_id=decision.existing_fact_id, link_type=DesignFactLinkType.SUPERSEDES):
+                        result.fact_link_count += 1
                 resolved_candidate_facts[candidate.temp_id] = entity
                 for utterance_id in candidate.source_utterance_ids:
                     if self.memory_repository.ensure_fact_utterance_link(
@@ -971,7 +1007,7 @@ class ReflectionBatchService:
                     for reference in proposal.source_fact_refs
                 ]
                 self.memory_repository.attach_facts_to_memory(
-                    source_facts,
+                    [f for f in source_facts if f.status != "CONFIRMED"],
                     semantic_memory_id=memory.semantic_memory_id,
                 )
                 result.memory_update_count += 1
@@ -998,6 +1034,16 @@ class ReflectionBatchService:
                 )
                 result.topic_update_count += 1
 
+            if plan is not None:
+                touched = [*resolved_candidate_facts.values(), *(
+                    existing_by_id[d.existing_fact_id] for d in prepared.decisions
+                    if d.action == "SUPERSEDE_EXISTING")]
+                WorkingMemoryRepository.snapshot_batch(db, room_id, WorkingMemoryRepository.sequence(db, room_id) + 1, touched)
+                approvals = WorkingMemoryRepository.pending_confirmations(db, room_id, plan.topic_filter)
+                if {f.design_fact_id for f in approvals} != set(plan.confirmations):
+                    raise StaleReflectionError("확정 목록이 달라졌습니다.")
+                WorkingMemoryRepository.project_confirmations(db, approvals)
+                result.memory_update_count += len(approvals)
             processed_at = datetime.now(timezone.utc)
             self.graph_repository.mark_events_processed(
                 locked_events,
@@ -1036,6 +1082,7 @@ class ReflectionBatchService:
                     fact_type=fact.fact_type,
                     embedding=embedding,
                 )
+                matches = [(f, score) for f, score in matches if f.status != "CONFIRMED"]
                 exact = next(
                     (
                         item

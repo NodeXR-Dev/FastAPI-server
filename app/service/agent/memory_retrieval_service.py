@@ -9,6 +9,7 @@ from app.agent.schema.realtime_agent_schema import (
     MemoryRecord,
     SourceUtteranceRecord,
 )
+from app.agent.schema.working_memory_schema import MemoryItem
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.model.enum import (
@@ -18,6 +19,8 @@ from app.model.enum import (
     SemanticMemoryType,
 )
 from app.repository.memory_repository import MemoryRepository
+from app.repository.working_memory_repository import WorkingMemoryRepository
+from app.service.agent.working_memory_service import WorkingMemoryService
 
 
 class MemoryRetrievalService:
@@ -32,6 +35,24 @@ class MemoryRetrievalService:
         self.repository = repository or MemoryRepository()
         self.top_k = top_k or settings.AGENT_RETRIEVAL_TOP_K
 
+    def read_as_of(
+        self, *, room_id: UUID, user_id: UUID, cutoff: int | None = None, history: bool = False
+    ) -> list[MemoryItem]:
+        with self.session_factory() as db:
+            return WorkingMemoryService(db, room_id=room_id, actor_id=user_id).read_as_of(
+                cutoff, history=history
+            )
+
+    def _prioritize(self, db, room_id, topic_id, kinds, candidates):
+        current = WorkingMemoryRepository.confirmations(db, room_id, topic_id, kinds, self.top_k)
+        primary = [self.repository.fact_record(f) for f in current]
+        ids = {f.design_fact_id for f in primary}
+        # 두 조회 사이에 교체된 과거 승인 행을 다시 섞지 않는다.
+        return [
+            *primary,
+            *(f for f in candidates if f.design_fact_id not in ids and f.status != "CONFIRMED"),
+        ][: self.top_k]
+
     def retrieve_guard_facts(
         self,
         *,
@@ -41,7 +62,7 @@ class MemoryRetrievalService:
     ) -> list[FactRecord]:
         db = self.session_factory()
         try:
-            return self.repository.retrieve_facts(
+            candidates = self.repository.retrieve_facts(
                 db,
                 room_id=room_id,
                 topic_id=topic_id,
@@ -50,6 +71,7 @@ class MemoryRetrievalService:
                 statuses=[DesignFactStatus.ACTIVE, DesignFactStatus.CONFIRMED],
                 top_k=self.top_k,
             )
+            return self._prioritize(db, room_id, topic_id, ["DECISION", "CONSTRAINT"], candidates)
         finally:
             db.close()
 
@@ -86,7 +108,7 @@ class MemoryRetrievalService:
                 ],
                 top_k=self.top_k,
             )
-            return seeds, memories
+            return self._prioritize(db, room_id, topic_id, ["DECISION"], seeds), memories
         finally:
             db.close()
 

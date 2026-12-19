@@ -1089,7 +1089,8 @@ def test_scheduler_drain_stops_after_batch_failure():
         interval_seconds=1,
     )
 
-    async def failing_run(target_room_id):
+    async def failing_run(target_room_id, *, reason):
+        assert reason == "meeting_end"
         scheduler._record_failure(target_room_id)
 
     scheduler._run_room = AsyncMock(side_effect=failing_run)

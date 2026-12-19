@@ -28,3 +28,5 @@ from app.model.asset import Asset
 from app.model.reference import Reference
 from app.model.agent import AgentAlert
 from app.model.report import MeetingReport
+
+from app.model.working_memory import MemoryEvent, ReflectionRequest

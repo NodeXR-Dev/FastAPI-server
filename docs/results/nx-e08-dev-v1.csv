@@ -1,0 +1,7 @@
+method,recall_pct,hits,checks,source_pct,source_checks,miss_pct,tentative_fp_pct,safe_errors,batch_calls_per_meeting,total_calls_per_meeting,oldest_s,read_p95_ms,utterance_p95_ms,errors,duplicates,overwrites,current_p50_s,current_p95_s,current_unseen,durable_p50_s,durable_p95_s,durable_unseen,periodic,per_utterance,decision_changed,unresolved_shift,summary_requested,meeting_end
+A,21.429,9,42,100.0,9,100.0,0.0,0,2.5,10.5,300.0,3.8314,51.4488,0,0,0,13.5,233.0,3,13.5,233.0,3,12,0,0,0,0,3
+B,35.714,15,42,100.0,15,66.667,0.0,0,5.5,13.5,60.0,3.0094,83.1304,0,0,0,13.5,53.0,0,13.5,53.0,0,30,0,0,0,0,3
+C,71.429,30,42,100.0,30,0.0,0.0,0,9.5,17.5,0.0,2.5519,98.2908,0,0,0,1.0,3.5,0,1.0,3.5,0,0,57,0,0,0,0
+D-raw,71.429,30,42,100.0,42,0.0,0.0,3,2.5,10.5,300.0,7.1622,49.0273,0,0,0,0.0,0.0,3,13.5,233.0,3,12,0,0,0,0,3
+D,100.0,42,42,100.0,42,0.0,0.0,0,2.5,10.5,300.0,6.6669,44.2882,0,0,0,0.0,0.0,0,13.5,233.0,3,12,0,0,0,0,3
+E,100.0,42,42,100.0,42,0.0,0.0,0,4.5,12.5,300.0,6.6973,45.6934,0,0,0,0.0,0.0,0,0.0,14.0,0,12,0,6,3,3,3

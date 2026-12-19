@@ -87,10 +87,16 @@ class MemoryGuardGraph:
             )
             return {"errors": ["memory_guard_retrieval_failed"]}
 
+    @staticmethod
+    def _eligible(fact) -> bool:
+        # 기존 배치의 제약은 유지한다. 결정 위반에는 방장이 확정한 근거만 쓴다.
+        return fact.fact_type != "DECISION" or fact.status == "CONFIRMED"
+
     async def judge_violation(self, state: RealtimeAgentState) -> dict:
         facts_context = "\n".join(
             f"- id={fact.design_fact_id}; type={fact.fact_type}; status={fact.status}; content={fact.content}"
             for fact in state["retrieved_facts"]
+            if self._eligible(fact)
         )
         try:
             result = await self.guard_chain.ainvoke(
@@ -107,6 +113,7 @@ class MemoryGuardGraph:
             fact_type_by_id = {
                 fact.design_fact_id: fact.fact_type
                 for fact in state["retrieved_facts"]
+                if self._eligible(fact)
             }
             guard_result.related_fact_ids = [
                 fact_id
@@ -172,7 +179,8 @@ class MemoryGuardGraph:
 
     @staticmethod
     def _route_after_retrieval(state: RealtimeAgentState) -> str:
-        return "judge_violation" if state["retrieved_facts"] else END
+        eligible = any(MemoryGuardGraph._eligible(f) for f in state["retrieved_facts"])
+        return "judge_violation" if eligible else END
 
     @staticmethod
     def _route_after_confidence(state: RealtimeAgentState) -> str:
