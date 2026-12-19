@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -54,6 +56,12 @@ class Settings(BaseSettings):
     # 배정을 제대로 하지 못하므로, 조각남이 덜한 쪽(굵은 topic)을 택했다.
     # 0.25는 단일주제 회의를 1개로 유지하면서 완전 병합은 피하는 가장 높은 값이다.
     TOPIC_SIMILARITY_THRESHOLD: float = 0.25
+    TOPIC_TRACKING_ENABLED: bool = False
+    TOPIC_TRACKER_MODE: Literal["rule", "ewma", "adwin", "bocpd"] = "rule"
+    TOPIC_CENTROID_MODE: Literal["mean", "ema", "dual"] = "mean"
+    TOPIC_CONFIRM_NEW: bool = True
+    TOPIC_CONTEXT_RERANK: bool = True
+    TOPIC_AMBIGUITY_LLM: bool = False
     AGENT_RETRIEVAL_TOP_K: int = 5
     AGENT_RETRIEVAL_FALLBACK_ENABLED: bool = False
     AGENT_RETRIEVAL_MIN_SIMILARITY: float = 0.0
