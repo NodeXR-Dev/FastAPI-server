@@ -102,7 +102,7 @@ flowchart TD
 
 #### 기억 갱신과 결정 확정 (D03, D04, D05, D10)
 
-PostgreSQL과 pgvector를 우선 사용한다. 원본, 실시간 판단, 장기 기억은 서로 다른 역할을 맡는다([#83](https://github.com/NodeXR-Dev/FastAPI-server/issues/83)).
+PostgreSQL과 pgvector를 우선 사용한다. [방장 승인 서비스, 배치 재시도와 DB 적용·복구 절차](working-memory.md)를 참고한다. 원본, 실시간 판단, 장기 기억은 서로 다른 역할을 맡는다([#83](https://github.com/NodeXR-Dev/FastAPI-server/issues/83)).
 
 ```mermaid
 flowchart TD

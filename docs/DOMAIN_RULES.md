@@ -59,6 +59,8 @@
 
 ### NX-R05. 실시간·Reflection 배치
 
+- [방장 결정 이력](working-memory.md)은 같은 방, 대상, 속성, 조건에서 명시적 승인만 현재 결정으로 사용한다. 이전 배치가 늦게 끝나도 현재 결정을 되돌릴 수 없다.
+
 - 발화 상태 enum은 `NOREFLECT`, `REFLECT`, `SKIP`이다. 배치 대상은 최근 5분에 한정되지 않고 미처리 발화·`processed_at`이 없는 그래프 이벤트다.
 - 기본 간격은 300초이며 이는 실행 설정이지 모든 memory의 최대 갱신 지연 보장이 아니다.
 - 기존 room 단위 PostgreSQL advisory lock으로 중복 배치를 방지한다. Fact/Link/Memory/Topic 기록이 모두 성공한 transaction에서만 완료 상태를 갱신한다.
