@@ -482,3 +482,21 @@ def test_membership_revoked_during_answer(sessions):
         llm=RunnableLambda(leave),
     )
     assert asyncio.run(graph.answer(query())) == {"errors": ["recall_recipient_left"]}
+
+
+def test_rejects_cross_supplier_and_disconnected_selections(sessions):
+    q = query(text="B사 번호키 대안")
+    bundle = MemoryRetrievalService(session_factory=sessions, top_k=20).search(q)
+
+    def selected(*ids):
+        return CitationChoice(
+            sufficient=True,
+            fact_ids=[UUID(int=x) for x in ids],
+            source_ids=[UUID(int=x + 200) for x in ids],
+        )
+
+    assert cite(q, bundle, selected(4))["responses"][0].source_utterance_ids == [
+        UUID(int=204)
+    ]
+    for choice in (selected(1), selected(1, 4), selected(4, 8)):
+        assert not cite(q, bundle, choice)["responses"][0].source_utterance_ids

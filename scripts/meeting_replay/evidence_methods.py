@@ -10,6 +10,7 @@ from sqlalchemy import Integer, String, column, func, select, values
 
 from app.agent.schema.evidence_schema import Candidate, CitationChoice, EvidenceQuery
 from app.agent.subgraph.recall_context import cite
+from app.service.agent.citation_scope_service import lexical_selection
 from app.repository.evidence_search_repository import EvidenceSearchRepository, terms
 from app.service.agent.evidence_ranking_service import EvidenceRankingService
 from app.service.agent.memory_retrieval_service import MemoryRetrievalService
@@ -160,26 +161,7 @@ def evaluate(factory, question, method, cutoff, room, user, topic, embedding):
     ids = [c.id.int if c.kind == "fact" else c.id.int - 200 for c in bundle.candidates]
     # 고정 선택기. 모델의 의미 판단 정확도와 분리해 인용 허용 범위를 측정한다.
     words = set(terms(text))
-    chosen = {
-        f.design_fact_id for f in bundle.facts if words.intersection(terms(f.content))
-    }
-    if purpose == "rationale" and re.search("왜|이유|사유|때문|근거", text):
-        chosen = {
-            link.to_fact_id
-            for link in bundle.links
-            if link.link_type == "RATIONALE_OF"
-            and (link.from_fact_id in chosen or link.to_fact_id in chosen)
-        }
-    elif purpose == "conflict":
-        chosen = {
-            f.design_fact_id
-            for f in bundle.facts
-            if f.design_fact_id in chosen
-            and f.fact_type in ("CONFLICT", "ARGUMENT_AGAINST", "ARGUMENT_FOR")
-        }
-    for link in bundle.links:
-        if link.to_fact_id in chosen:
-            chosen.add(link.from_fact_id)
+    chosen = lexical_selection(q, bundle)
     sources = [
         c.source.utterance_id
         for c in bundle.checks

@@ -15,6 +15,7 @@ from app.agent.schema.realtime_agent_schema import AgentResponse
 from app.agent.state.realtime_agent_state import RealtimeAgentState
 from app.core.config import settings
 from app.core.logger import get_logger
+from app.service.agent.citation_scope_service import same_scope
 from app.service.agent.memory_retrieval_service import MemoryRetrievalService
 
 logger = get_logger(__name__)
@@ -48,6 +49,9 @@ def cite(q: EvidenceQuery, bundle: EvidenceBundle, choice: CitationChoice) -> di
     links = [
         link for link in bundle.links if {link.from_fact_id, link.to_fact_id} <= chosen
     ]
+    raw = [u for u in bundle.raw if u.utterance_id in ids]
+    if not same_scope(q, [facts[uid] for uid in chosen], links, raw):
+        return abstain(q)
     checked = [
         c
         for c in bundle.checks
@@ -132,7 +136,7 @@ def cite(q: EvidenceQuery, bundle: EvidenceBundle, choice: CitationChoice) -> di
     return {
         "responses": [response],
         "retrieved_facts": [facts[i] for i in response.related_fact_ids],
-        "fact_links": bundle.links,
+        "fact_links": links,
         "source_utterances": evidence,
     }
 
