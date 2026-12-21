@@ -1,9 +1,12 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
+from app.core.config import settings
+from app.service.agent.intervention_delivery_service import run_worker
 from app.core.startup import bootstrap_infrastructure
 from app.service.utterance.embedding_service import get_embedding_model
 from app.service.agent.reflection_scheduler import get_reflection_scheduler
@@ -42,9 +45,15 @@ async def lifespan(app: FastAPI):
     reflection_scheduler = get_reflection_scheduler()
     reflection_scheduler.start()
 
+    worker = None
+    if settings.AGENT_STRUCTURED_GUARD and settings.AGENT_INTERVENTION_ENABLED:
+        worker = asyncio.create_task(run_worker())
     try:
         yield
     finally:
+        if worker:
+            worker.cancel()
+            await asyncio.gather(worker, return_exceptions=True)
         await reflection_scheduler.stop()
 
 

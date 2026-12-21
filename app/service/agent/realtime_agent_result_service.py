@@ -1,11 +1,14 @@
 import asyncio
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
 from langsmith import trace
 
+from app.agent.schema.conflict_schema import ConflictCandidate
+from app.core.config import settings
+from app.repository.intervention_repository import schedule
 from app.agent.schema.evidence_schema import RawSource
 from app.agent.schema.realtime_agent_schema import (
     AgentResponse,
@@ -50,6 +53,7 @@ class RealtimeAgentResultService:
         alerts: list[AlertDraft],
         responses: list[AgentResponse],
         generation_requests: list[GenerationRequest],
+        conflicts: list[ConflictCandidate] | None = None,
         annotation: AnnotationDraft | None = None,
         current_utterance_text: str | None = None,
         current_utterance_created_at: datetime | None = None,
@@ -79,6 +83,12 @@ class RealtimeAgentResultService:
                     room_id=room_id, user_id=user_id,
                     utterance_id=utterance_id,
                     annotation=annotation,
+                )
+
+            if settings.AGENT_INTERVENTION_ENABLED and settings.AGENT_STRUCTURED_GUARD and conflicts:
+                await asyncio.to_thread(
+                    schedule, self.session_factory, room_id, user_id, utterance_id,
+                    conflicts, datetime.now(UTC), settings.MEMORY_GUARD_ALERT_THRESHOLD,
                 )
 
             persisted_alerts = await asyncio.to_thread(

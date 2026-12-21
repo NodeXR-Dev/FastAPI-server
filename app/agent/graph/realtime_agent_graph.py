@@ -231,6 +231,7 @@ class RealtimeAgentGraph:
                 user_id=state["user_id"],
                 utterance_id=state["utterance_id"],
                 topic_id=state["topic_id"],
+                conflicts=state.get("conflicts", []),
                 alerts=state["alerts"],
                 responses=state["responses"],
                 generation_requests=state["generation_requests"],
