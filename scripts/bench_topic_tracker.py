@@ -219,6 +219,9 @@ def routing(rows):
             truth.append((room, labels[i]))
             pred.append((room, p))
             times.append(item["ms"])
+            if item.get("transition") == "pending":
+                # 임시 UUID의 첫 등장은 지속 주제의 생성이 아니다. 배정은 위에서 그대로 채점한다.
+                continue
             if i and p not in seen:
                 created.append((room, i, p))
             seen.add(p)
@@ -274,7 +277,7 @@ def summarize(folder):
     import hashlib
 
     data = {
-        "experiment": "NX-E02-E03-dev-v1",
+        "experiment": "NX-E02-E03-dev-v2",
         "labels": "synthetic pending review",
         "hash": hashlib.sha256(
             json.dumps([STREAMS, CASES, CENTER_STREAM]).encode()

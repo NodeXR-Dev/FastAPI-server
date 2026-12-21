@@ -5,6 +5,7 @@ import asyncio
 from pydantic import BaseModel, StrictBool
 
 from app.core.config import settings
+from app.model.enum import TopicStatus
 from app.core.logger import get_logger
 from app.service.utterance.topic_tracker_service import (
     TopicTrackerService,
@@ -112,7 +113,7 @@ class TopicObservationService:
                     row.similarity,
                 )
                 for row, vector in history
-                if row.primary_id in by_id
+                if row.primary_id in by_id or row.context.get("provisional")
             ],
             now,
         )
@@ -165,10 +166,35 @@ class TopicObservationService:
                     or last.utterance_id == approved
                 ):
                     candidates.append(last.utterance_id)
+            provisional = None
+            if previous and settings.TOPIC_CONFIRM_NEW:
+                # 같은 후보가 복귀하면 첫 발화의 UUID를 유지한다. 연속성은 직전 발화로만 판정한다.
+                eligible = {t.utterance_id for t in turns}
+                for obs, vector in reversed(history):
+                    if obs.utterance_id not in eligible or not obs.context.get(
+                        "provisional"
+                    ):
+                        continue
+                    if (
+                        obs.utterance_id != approved
+                        and cosine(vector, embedding) < settings.TOPIC_DRIFT_THRESHOLD
+                    ):
+                        continue
+                    provisional = self.repo.provisional(
+                        db, room_id=room_id, topic_id=obs.primary_id
+                    )
+                    if provisional is not None:
+                        break
             if previous and not candidates and settings.TOPIC_CONFIRM_NEW:
                 pending = True
-                primary = by_id[previous]
+                primary = provisional or self.repo.create_provisional(
+                    db, room_id=room_id, summary=utterance.normalized_text
+                )
                 candidates.append(utterance.utterance_id)
+            elif provisional is not None and candidates:
+                primary = provisional
+                primary.status = TopicStatus.ACTIVE
+                primary.centroid_embedding = embedding
             else:
                 primary = self.repo.create(
                     db,
@@ -195,6 +221,10 @@ class TopicObservationService:
         context["search_ids"] = list(
             dict.fromkeys([context["active_id"], primary.topic_id, *related])
         )
+        if pending:
+            context.update(
+                provisional=True, candidate_id=primary.topic_id, search_ids=[previous]
+            )
         utterance.topic_id = primary.topic_id
         self.repo.observe(
             db,

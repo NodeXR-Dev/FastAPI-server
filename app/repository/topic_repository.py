@@ -166,6 +166,30 @@ class TopicRepository:
         )
         return list(db.scalars(stmt))
 
+    def provisional(self, db, *, room_id, topic_id):
+        """현재 창에서만 미확정 UUID를 재사용한다. 한 번 승격한 주제는 다시 열지 않는다."""
+        return db.scalar(
+            select(Topic).where(
+                Topic.room_id == room_id,
+                Topic.topic_id == topic_id,
+                Topic.status == TopicStatus.CLOSED,
+                Topic.centroid_embedding.is_(None),
+                ~select(TopicObservation.seq)
+                .where(
+                    TopicObservation.primary_id == topic_id,
+                    TopicObservation.transition.not_in(("pending", "response")),
+                )
+                .exists(),
+            )
+        )
+
+    def create_provisional(self, db, *, room_id, summary):
+        # 단발 발화도 독립된 FK를 갖되 확정 전에는 ACTIVE 검색/배치 중심에서 제외한다.
+        topic = Topic(room_id=room_id, summary=summary, status=TopicStatus.CLOSED)
+        db.add(topic)
+        db.flush()
+        return topic
+
     def recent_observations(self, db: Session, *, room_id: UUID, limit: int):
         """Read only focus-bearing turns. Acknowledgements never advance the clock."""
 

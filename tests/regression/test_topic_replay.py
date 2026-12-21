@@ -348,3 +348,27 @@ def test_duplicate_route_keeps_original_and_closed_topic_is_excluded(room):
         db.query(Topic).one().status = "CLOSED"
     new, _ = submit(room, WORDS["A"])
     assert new[0]["payload"]["topic_id"] != str(old)
+
+
+def test_provisional_primary_survives_interruption_without_moving_focus(room):
+    from app.model.memory import Topic
+    from app.model.topic_tracking import TopicObservation
+    from app.repository.topic_repository import TopicRepository
+
+    for symbol in "ABAB":
+        submit(room, WORDS[symbol])
+    with room() as db:
+        rows = db.query(TopicObservation).order_by(TopicObservation.seq).all()
+        initial, candidate = rows[0].primary_id, rows[1].primary_id
+        assert initial != candidate == rows[3].primary_id
+        assert all(r.active_id == initial for r in rows)
+        assert [
+            t.topic_id for t in TopicRepository().find_active_topics(db, room_id=ROOM)
+        ] == [initial]
+        assert db.get(Topic, candidate).centroid_embedding is None
+    submit(room, WORDS["B"])
+    with room() as db:
+        last = db.query(TopicObservation).order_by(TopicObservation.seq.desc()).first()
+        assert last.primary_id == last.active_id == candidate
+        assert db.get(Topic, candidate).status == "ACTIVE"
+        assert db.query(Topic).count() == 2
