@@ -5,6 +5,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.agent.llm.provider import get_agent_llm
 from app.agent.prompt.memory_guard_prompt import MEMORY_GUARD_PROMPT
+from app.agent.schema.evidence_schema import EvidenceQuery
 from app.agent.schema.realtime_agent_schema import AlertDraft, GuardResult
 from app.agent.state.realtime_agent_state import RealtimeAgentState
 from app.core.config import settings
@@ -55,12 +56,10 @@ class MemoryGuardGraph:
 
     async def retrieve_facts(self, state: RealtimeAgentState) -> dict:
         try:
-            facts = await asyncio.to_thread(
-                self.retrieval_service.retrieve_guard_facts,
-                room_id=state["room_id"],
-                topic_id=state["topic_id"],
-                embedding=state["embedding"],
+            bundle = await asyncio.to_thread(
+                self.retrieval_service.search, EvidenceQuery.from_state(state, "guard")
             )
+            facts = bundle.facts
             logger.info(
                 "[memory_guard_retrieved] room_id=%s | utterance_id=%s "
                 "| fact_count=%s | top_similarity=%s | llm_skipped=%s",
@@ -87,10 +86,16 @@ class MemoryGuardGraph:
             )
             return {"errors": ["memory_guard_retrieval_failed"]}
 
+    @staticmethod
+    def _eligible(fact) -> bool:
+        # 기존 배치의 제약은 유지한다. 결정 위반에는 방장이 확정한 근거만 쓴다.
+        return fact.fact_type != "DECISION" or fact.status == "CONFIRMED"
+
     async def judge_violation(self, state: RealtimeAgentState) -> dict:
         facts_context = "\n".join(
             f"- id={fact.design_fact_id}; type={fact.fact_type}; status={fact.status}; content={fact.content}"
             for fact in state["retrieved_facts"]
+            if self._eligible(fact)
         )
         try:
             result = await self.guard_chain.ainvoke(
@@ -107,6 +112,7 @@ class MemoryGuardGraph:
             fact_type_by_id = {
                 fact.design_fact_id: fact.fact_type
                 for fact in state["retrieved_facts"]
+                if self._eligible(fact)
             }
             guard_result.related_fact_ids = [
                 fact_id
@@ -172,7 +178,8 @@ class MemoryGuardGraph:
 
     @staticmethod
     def _route_after_retrieval(state: RealtimeAgentState) -> str:
-        return "judge_violation" if state["retrieved_facts"] else END
+        eligible = any(MemoryGuardGraph._eligible(f) for f in state["retrieved_facts"])
+        return "judge_violation" if eligible else END
 
     @staticmethod
     def _route_after_confidence(state: RealtimeAgentState) -> str:

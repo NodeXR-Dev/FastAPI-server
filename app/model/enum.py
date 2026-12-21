@@ -74,6 +74,9 @@ class DesignFactStatus(str, enum.Enum):
 
 
 class DesignFactLinkType(str, enum.Enum):
+    CONTRADICTS = "CONTRADICTS"
+    CHALLENGES = "CHALLENGES"
+    SUPERSEDES = "SUPERSEDES"
     SUPPORTS = "SUPPORTS"
     OPPOSES = "OPPOSES"
     CONSTRAINS = "CONSTRAINS"

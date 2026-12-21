@@ -234,6 +234,8 @@ def test_batch_routes_preexisting_topicless_utterance_before_analysis():
         created_at=datetime.now(timezone.utc),
     )
     db = Mock()
+    db.scalar.return_value = 0
+    db.scalars.return_value = []
     utterance_repository = Mock()
     utterance_repository.find_unprocessed_by_room.return_value = [utterance]
     graph_repository = Mock()
@@ -249,7 +251,7 @@ def test_batch_routes_preexisting_topicless_utterance_before_analysis():
         session_factory=Mock(return_value=db),
         utterance_repository=utterance_repository,
         graph_repository=graph_repository,
-        topic_repository=Mock(),
+        topic_repository=Mock(find_by_ids=Mock(return_value=[])),
         memory_repository=Mock(),
         embedding_service=Mock(embed_text=Mock(return_value=[0.1, 0.2])),
         topic_routing_service=topic_routing_service,
@@ -260,7 +262,8 @@ def test_batch_routes_preexisting_topicless_utterance_before_analysis():
     assert records[0].topic_id == topic_id
     assert topic_ids == [topic_id]
     topic_routing_service.route_topic.assert_called_once()
-    db.commit.assert_called_once()
+    db.commit.assert_not_called()
+    db.close.assert_called_once()
 
 
 def test_scheduler_skips_room_when_advisory_lock_is_held():
@@ -1065,14 +1068,14 @@ def test_resegmentation_moves_utterances_and_never_touches_existing_topics():
     # 기존 topic 2개가 그대로 남아 있고 새로 만들지 않았다.
     assert [item.topic_id for item in updated.topics] == [topic_a, topic_b]
     service.topic_repository.create.assert_not_called()
-    service.utterance_repository.update.assert_called_once()
+    service.utterance_repository.update.assert_not_called()
+    service.session_factory.assert_not_called()
 
 
 def test_resegmentation_groups_new_topic_utterances_into_one_topic():
     """새 topic으로 간 발화들이 같은 group 라벨이면 topic 하나만 만든다."""
     room_id = uuid4()
     existing_topic = uuid4()
-    created_topic = uuid4()
     first, second = uuid4(), uuid4()
 
     context = BatchContext(
@@ -1100,14 +1103,9 @@ def test_resegmentation_groups_new_topic_utterances_into_one_topic():
 
     service = _reflection_service()
     db = Mock()
-    db.get.return_value = SimpleNamespace(embedding=[0.1, 0.2, 0.3])
     service.session_factory = Mock(return_value=db)
     service.utterance_repository = Mock()
     service.topic_repository = Mock()
-    service.topic_repository.create.return_value = SimpleNamespace(
-        topic_id=created_topic,
-        summary="잠금 방식",
-    )
 
     updated, moved = service.apply_topic_resegmentation(
         context=context,
@@ -1129,7 +1127,12 @@ def test_resegmentation_groups_new_topic_utterances_into_one_topic():
     )
 
     assert moved == 2
-    assert service.topic_repository.create.call_count == 1
+    service.topic_repository.create.assert_not_called()
+    service.session_factory.assert_not_called()
+    assert len(updated.topics) == 2
+    created_topic = updated.topics[-1].topic_id
+    assert created_topic != existing_topic
+    assert updated.topics[-1].summary == "잠금 방식"
     assert [item.topic_id for item in updated.utterances] == [
         created_topic,
         created_topic,

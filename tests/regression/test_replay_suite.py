@@ -91,3 +91,6 @@ def test_comparison_and_fault_localization():
     assert all(not row["failed_steps"] for row in decisions)
     assert decisions[0]["expected_warnings"] != decisions[1]["expected_warnings"]
     assert decisions[0]["warnings"][0] == []
+    for row in decisions:
+        assert row["checkpoints"] == [[row["expected_limit"]]] * 2
+        assert row["retrieved"] == [[row["expected_limit"]]] * 2
