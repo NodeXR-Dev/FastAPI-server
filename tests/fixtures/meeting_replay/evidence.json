@@ -1,0 +1,27 @@
+{
+  "documents": [
+    ["DECISION", "CONFIRMED", "A사 번호키 제외 결정", 1],
+    ["RATIONALE", "ACTIVE", "A사 번호키 가격 15000원 예산 초과 때문에 제외", 2],
+    ["CONSTRAINT", "CONFIRMED", "잠금장치 예산 한도 10000원", 2],
+    ["PROPOSAL", "ACTIVE", "B사 번호키 대안으로 제안", 1],
+    ["DECISION", "SUPERSEDED", "이전 결정은 수동 자물쇠 사용", 3],
+    ["CONFLICT", "ACTIVE", "B사 번호키 채택 논쟁", 4],
+    ["ARGUMENT_AGAINST", "ACTIVE", "B사 번호키 반대 이유는 배터리 교체 비용", 4],
+    ["RATIONALE", "ACTIVE", "방수 성능 때문에 실리콘 사용", 1],
+    ["RATIONALE", "ACTIVE", "케이스 경량화를 위해 알루미늄 사용", 1],
+    ["PROPOSAL", "ACTIVE", "손잡이 대안은 나무", 1],
+    [null, null, "번호키 대신 지문 인식기는 어때요", 3],
+    ["DECISION", "CONFIRMED", "다음 회의에서 A사 번호키 재검토", 1]
+  ],
+  "links": [[2,1,"RATIONALE_OF"],[3,1,"CONSTRAINS"],[7,6,"OPPOSES"]],
+  "queries": [
+    ["A사 번호키 왜 제외했지",1,"rationale",false],
+    ["잠금장치 예산 한도 10000원",2,"rationale",false],
+    ["B사 번호키 대안",1,"rationale",false],
+    ["이전 결정 자물쇠",3,"rationale",true],
+    ["B사 번호키 반대 이유",4,"conflict",false],
+    ["지문 인식기",3,"rationale",false],
+    ["도어록 탈락 사유",2,"rationale",false],
+    ["바퀴 색상 선정 이유",5,"rationale",false]
+  ]
+}

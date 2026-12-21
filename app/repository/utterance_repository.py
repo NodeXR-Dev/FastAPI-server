@@ -30,6 +30,7 @@ class UtteranceRepository:
         *,
         room_id: uuid.UUID,
         limit: int,
+        topic_ids: list[uuid.UUID] | None = None,
         for_update: bool = False,
     ) -> list[Utterance]:
         stmt = (
@@ -41,6 +42,8 @@ class UtteranceRepository:
             .order_by(Utterance.created_at.asc(), Utterance.utterance_id.asc())
             .limit(limit)
         )
+        if topic_ids is not None:
+            stmt = stmt.where(Utterance.topic_id.in_(topic_ids))
         if for_update:
             stmt = stmt.with_for_update()
         return list(db.scalars(stmt).all())

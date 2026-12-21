@@ -1,33 +1,40 @@
 import asyncio
 import time
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from uuid import UUID
 
 from langsmith import trace
 from sqlalchemy.orm import Session
 
-from app.agent.schema.realtime_agent_schema import AnnotationDraft
 from app.agent.graph.realtime_agent_graph import (
     RealtimeAgentGraph,
     get_realtime_agent_graph,
 )
+from app.agent.schema.realtime_agent_schema import AnnotationDraft
 from app.core.config import settings
+from app.service.websocket.guide_delivery import requester_only
 from app.core.logger import get_logger
 from app.core.performance import performance_tracker
 from app.core.response.code import ResponseCode
 from app.core.response.exceptions import BadRequestException, NotFoundException
 from app.model.enum import UtteranceState
 from app.repository.room_repository import RoomRepository
+from app.repository.reflection_batch_repository import ReflectionBatchRepository
 from app.repository.utterance_repository import UtteranceRepository
 from app.schema.utterance.ws_event_utterance_payload import AutoUtterancePayload
 from app.service.utterance.embedding_service import EmbeddingService
+from app.service.utterance.intent_classifier_service import IntentClassifierService
+from app.service.utterance.llm_topic_routing_service import LlmTopicRoutingService
 from app.service.utterance.noise_filter_service import (
+    DROP,
     FULL_PROCESS,
+    STORE_ONLY,
     NoiseFilterService,
 )
 from app.service.utterance.text_preprocess_service import TextPreprocessService
+from app.service.utterance.topic_observation_service import TopicObservationService
 from app.service.utterance.topic_routing_service import TopicRoutingService
-from app.service.utterance.llm_topic_routing_service import LlmTopicRoutingService
 from app.service.utterance.wake_word_service import WakeWordService
 from app.service.websocket.connection_manager import (
     RoomConnectionManager,
@@ -55,6 +62,7 @@ class AutoUtteranceService:
         wake_word_service: WakeWordService | None = None,
         llm_topic_routing_service: LlmTopicRoutingService | None = None,
         ws_manager: RoomConnectionManager = room_ws_manager,
+        clock: Callable[[], datetime] | None = None,
         intent_classifier: Callable[[str], Awaitable[AnnotationDraft]] | None = None,
     ) -> None:
         self.db = db
@@ -71,6 +79,14 @@ class AutoUtteranceService:
         self._llm_topic_routing_service = llm_topic_routing_service
         self.ws_manager = ws_manager
         self.intent_classifier = intent_classifier
+        self.clock = clock or (lambda: datetime.now(UTC))
+        self.tracker = None
+        if (
+            settings.TOPIC_TRACKING_ENABLED
+            and settings.TOPIC_ROUTING_MODE == "embedding"
+        ):
+            self.tracker = TopicObservationService(self.topic_routing_service)
+            self.intent_classifier = intent_classifier or IntentClassifierService()
 
     @property
     def llm_topic_routing_service(self) -> LlmTopicRoutingService:
@@ -114,8 +130,8 @@ class AutoUtteranceService:
                 request.utterance,
             )
             noise_decision = FULL_PROCESS
-            if settings.NOISE_FILTER_MODE != "off":
-                # shadow 모드에서는 판정만 기록하고 처리 흐름은 바꾸지 않는다.
+            if self.tracker or settings.NOISE_FILTER_MODE != "off":
+                # Topic 추적 경로는 응답과 순수 잡음을 구별한다. 기존 경로는 판정만 기록한다.
                 noise_decision = self.noise_filter_service.classify(
                     normalized_text=normalized_text,
                 )
@@ -128,9 +144,7 @@ class AutoUtteranceService:
                     len(normalized_text),
                 )
             wake_word = self.wake_word_service.detect(normalized_text)
-            is_agent_command = (
-                wake_word.matched and settings.AGENT_WAKE_WORD_REQUIRED
-            )
+            is_agent_command = wake_word.matched and settings.AGENT_WAKE_WORD_REQUIRED
             if wake_word.matched:
                 logger.info(
                     "[agent_wake_word_detected] room_id=%s | user_id=%s "
@@ -140,6 +154,17 @@ class AutoUtteranceService:
                     settings.AGENT_WAKE_WORD_REQUIRED,
                     wake_word.command_text,
                 )
+
+            if self.tracker and not wake_word.matched:
+                if noise_decision == DROP:
+                    return []
+                if (
+                    noise_decision == STORE_ONLY
+                    and self.noise_filter_service.is_acknowledgement(normalized_text)
+                ):
+                    return self._short_reply(
+                        room_id, user_id, request.utterance, normalized_text
+                    )
 
             with trace(
                 name="embedding",
@@ -151,15 +176,21 @@ class AutoUtteranceService:
                     self.intent_classifier is not None
                     and not is_agent_command
                     and settings.TOPIC_ROUTING_MODE == "embedding"
-                    and settings.AGENT_GUARD_GATING_MODE == "annotation"
+                    and (
+                        self.tracker or settings.AGENT_GUARD_GATING_MODE == "annotation"
+                    )
                     and settings.AGENT_WAKE_WORD_REQUIRED
                 ):
                     # 문맥 분류와 임베딩은 DB 세션을 공유하지 않는다. 방 잠금 전에 완료한다.
                     async with asyncio.TaskGroup() as tasks:
                         vector = tasks.create_task(
-                            asyncio.to_thread(self.embedding_service.embed_text, normalized_text)
+                            asyncio.to_thread(
+                                self.embedding_service.embed_text, normalized_text
+                            )
                         )
-                        intent = tasks.create_task(self._classify_intent(normalized_text))
+                        intent = tasks.create_task(
+                            self._classify_intent(normalized_text)
+                        )
                     embedding, annotation = vector.result(), intent.result()
                 else:
                     embedding = await asyncio.to_thread(
@@ -167,6 +198,15 @@ class AutoUtteranceService:
                     )
 
             try:
+                approved = None
+                if (
+                    self.tracker
+                    and settings.TOPIC_AMBIGUITY_LLM
+                    and not is_agent_command
+                ):
+                    approved = await self.tracker.review(
+                        self.db, room_id, normalized_text, embedding, self.clock()
+                    )
                 # FK를 가진 utterance INSERT 전에 room lock을 잡아 동시 centroid
                 # 갱신이 lost update/deadlock 없이 같은 순서로 진행되게 한다.
                 self.topic_routing_service.lock_room(
@@ -194,7 +234,16 @@ class AutoUtteranceService:
                         "utterance_id": str(utterance.utterance_id),
                     },
                 ):
-                    if settings.TOPIC_ROUTING_MODE == "llm":
+                    if self.tracker:
+                        topic_id = self.tracker.route(
+                            self.db,
+                            utterance,
+                            embedding=embedding,
+                            command=is_agent_command,
+                            approved=approved,
+                            now=self.clock(),
+                        )
+                    elif settings.TOPIC_ROUTING_MODE == "llm":
                         outcome = await self.llm_topic_routing_service.route(
                             self.db,
                             room_id=room_id,
@@ -216,6 +265,18 @@ class AutoUtteranceService:
                             embedding=embedding,
                             room_locked=True,
                         )
+                if is_agent_command and wake_word.command_text.rstrip(".!? ").replace(" ", "") in {
+                    "정리해줘", "이주제정리해줘", "지금까지정리해줘",
+                }:
+                    recent = self.utterance_repository.find_recent_by_room(
+                        self.db, room_id=room_id, limit=10, exclude_utterance_id=utterance.utterance_id,
+                    )
+                    target = next((row.topic_id for row in reversed(recent)
+                                   if row.state != UtteranceState.SKIP and row.topic_id), topic_id)
+                    ReflectionBatchRepository.enqueue(
+                        self.db, room_id=room_id, topic_id=target,
+                        request_id=utterance.utterance_id, reason="summary_requested",
+                    )
                 # Agent는 부가 기능이다. 핵심 발화/Topic 상태를 먼저 확정한다.
                 self.db.commit()
             except Exception:
@@ -268,7 +329,7 @@ class AutoUtteranceService:
                         "[realtime_agent_skipped] room_id=%s | utterance_id=%s | error=%s",
                         room_id,
                         utterance.utterance_id,
-                        str(error),
+                        type(error).__name__,
                     )
 
             guide_events = [
@@ -308,23 +369,54 @@ class AutoUtteranceService:
             elapsed_ms,
         )
         return [
-            {
-                "event_type": "UTTERANCE_CREATED",
-                "room_id": str(room_id),
-                "user_id": str(user_id),
-                "payload": {
-                    "utterance_id": str(utterance.utterance_id),
-                    "topic_id": str(topic_id),
-                    "utterance": request.utterance,
-                },
-            },
+            self._created_event(
+                room_id, user_id, utterance, topic_id, request.utterance
+            ),
             *agent_events,
         ]
+
+    def _short_reply(self, room_id, user_id, original, text):
+        try:
+            self.topic_routing_service.lock_room(self.db, room_id=room_id)
+            row = self.tracker.record_reply(
+                self.db,
+                self.utterance_repository,
+                room_id,
+                user_id,
+                original,
+                text,
+                self.clock(),
+            )
+            events = (
+                [self._created_event(room_id, user_id, row, row.topic_id, original)]
+                if row
+                else []
+            )
+            self.db.commit()
+            return events
+        except Exception:
+            self.db.rollback()
+            raise
+
+    @staticmethod
+    def _created_event(room_id, user_id, utterance, topic_id, original):
+        return {
+            "event_type": "UTTERANCE_CREATED",
+            "room_id": str(room_id),
+            "user_id": str(user_id),
+            "payload": {
+                "utterance_id": str(utterance.utterance_id),
+                "topic_id": str(topic_id),
+                "utterance": original,
+            },
+        }
 
     async def _classify_intent(self, text: str) -> AnnotationDraft | None:
         try:
             async with asyncio.timeout(settings.AGENT_LLM_TIMEOUT_SECONDS):
-                return AnnotationDraft.model_validate(await self.intent_classifier(text))
+                return AnnotationDraft.model_validate(
+                    await self.intent_classifier(text)
+                )
         except Exception as exc:  # noqa: BLE001 - optional classifier is isolated
             # 분류 서비스 장애는 발화 저장을 막지 않는다. 기존 router가 다시 판단한다.
             logger.warning("[intent_unavailable] error_type=%s", type(exc).__name__)
@@ -401,7 +493,7 @@ class AutoUtteranceService:
                 "[realtime_agent_async_failed] room_id=%s | utterance_id=%s | error=%s",
                 room_id,
                 utterance_id,
-                str(error),
+                type(error).__name__,
             )
             return
 
@@ -415,7 +507,7 @@ class AutoUtteranceService:
                     user_id=user_id,
                     message=event,
                 )
-                if settings.ROOM_EVENT_BROADCAST_ENABLED:
+                if settings.ROOM_EVENT_BROADCAST_ENABLED and not requester_only(event):
                     await self.ws_manager.broadcast(
                         room_id=room_id,
                         message=event,
@@ -428,7 +520,7 @@ class AutoUtteranceService:
                     room_id,
                     utterance_id,
                     event.get("event_type"),
-                    str(error),
+                    type(error).__name__,
                 )
 
         elapsed_ms = (time.perf_counter() - started_at) * 1000

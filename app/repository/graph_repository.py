@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.model.graph import SubGraph, Node, Edge, GraphSnapshot, GraphEvent
 from app.model.reference import Reference
-from app.model.memory import NodeUtteranceLink
+from app.model.memory import DesignFact, NodeUtteranceLink
 from app.model.enum import GraphEventType, NodeType
 from app.schema.graph.response import GraphResponse
 
@@ -20,6 +20,7 @@ class GraphRepository:
         *,
         room_id: UUID,
         limit: int,
+        topic_ids: list[UUID] | None = None,
     ) -> list[GraphEvent]:
         stmt = (
             select(GraphEvent)
@@ -30,6 +31,10 @@ class GraphRepository:
             .order_by(GraphEvent.created_at.asc(), GraphEvent.graph_event_id.asc())
             .limit(limit)
         )
+        if topic_ids is not None:
+            stmt = stmt.where(GraphEvent.related_fact_id.in_(select(DesignFact.design_fact_id).where(
+                DesignFact.room_id == room_id, DesignFact.topic_id.in_(topic_ids)
+            )))
         return list(db.scalars(stmt).all())
 
     def find_unprocessed_event_room_ids(self, db: Session) -> list[UUID]:
