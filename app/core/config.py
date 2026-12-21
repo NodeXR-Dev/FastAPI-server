@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     AGENT_EVIDENCE_MIN_SIMILARITY: float = 0.25
     AGENT_RETRIEVAL_FALLBACK_ENABLED: bool = False
     AGENT_RETRIEVAL_MIN_SIMILARITY: float = 0.0
+    AGENT_STRUCTURED_GUARD: bool = False
     MEMORY_GUARD_ALERT_THRESHOLD: float = 0.8
 
     # Agent 결과를 응답에 포함(False)할지, 백그라운드 처리 후 push(True)할지.

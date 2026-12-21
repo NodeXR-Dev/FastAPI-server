@@ -5,6 +5,7 @@ from uuid import UUID
 
 from typing_extensions import TypedDict
 
+from app.agent.schema.conflict_schema import ConflictCandidate, GuardBasis
 from app.agent.schema.evidence_schema import RawSource
 from app.agent.schema.realtime_agent_schema import (
     AgentResponse,
@@ -33,6 +34,8 @@ class RealtimeAgentState(TypedDict):
     triggers: TriggerResult
     annotation: AnnotationDraft | None
     created_at: datetime | None
+    guard_bases: list[GuardBasis]
+    conflicts: list[ConflictCandidate]
     guard_result: GuardResult
     guard_passed: bool
     retrieved_facts: Annotated[list[FactRecord], operator.add]

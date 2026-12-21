@@ -10,6 +10,7 @@ from app.agent.schema.realtime_agent_schema import AlertDraft, GuardResult
 from app.agent.state.realtime_agent_state import RealtimeAgentState
 from app.core.config import settings
 from app.core.logger import get_logger
+from app.service.agent.conflict_judgement_service import ConflictJudgementService
 from app.service.agent.memory_retrieval_service import MemoryRetrievalService
 
 logger = get_logger(__name__)
@@ -76,6 +77,8 @@ class MemoryGuardGraph:
                 ),
                 not facts,
             )
+            if settings.AGENT_STRUCTURED_GUARD:
+                return {"retrieved_facts": facts, "guard_bases": bundle.guard_bases}
             return {"retrieved_facts": facts}
         except Exception as error:
             logger.exception(
@@ -92,6 +95,20 @@ class MemoryGuardGraph:
         return fact.fact_type != "DECISION" or fact.status == "CONFIRMED"
 
     async def judge_violation(self, state: RealtimeAgentState) -> dict:
+        if settings.AGENT_STRUCTURED_GUARD:
+            service = ConflictJudgementService(
+                self.retrieval_service.nli, self.guard_chain, settings.AGENT_LLM_TIMEOUT_SECONDS
+            )
+            conflicts = await service.judge(
+                EvidenceQuery.from_state(state, "guard"), state.get("guard_bases", [])
+            )
+            hits = [c for c in conflicts if c.outcome == "violation"]
+            best = max(hits, key=lambda c: (c.severity == "high", c.confidence), default=None)
+            decision = GuardResult() if not best else GuardResult(
+                violated=True, violation_type=best.basis.kind, confidence=best.confidence,
+                related_fact_ids=[best.basis.fact_id], reason=best.reason
+            )
+            return {"conflicts": list(conflicts), "guard_result": decision}
         facts_context = "\n".join(
             f"- id={fact.design_fact_id}; type={fact.fact_type}; status={fact.status}; content={fact.content}"
             for fact in state["retrieved_facts"]
@@ -178,6 +195,8 @@ class MemoryGuardGraph:
 
     @staticmethod
     def _route_after_retrieval(state: RealtimeAgentState) -> str:
+        if settings.AGENT_STRUCTURED_GUARD and not state.get("errors"):
+            return "judge_violation"
         eligible = any(MemoryGuardGraph._eligible(f) for f in state["retrieved_facts"])
         return "judge_violation" if eligible else END
 

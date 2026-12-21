@@ -1,0 +1,152 @@
+{
+  "fixed": [
+    {
+      "level": "db-decision-real-retrieval",
+      "checkpoints": [
+        [
+          12000
+        ],
+        [
+          12000
+        ]
+      ],
+      "decision": "confirm_limit",
+      "accepted": true,
+      "failed_steps": 0,
+      "expected_limit": 12000,
+      "retrieved": [
+        [
+          12000
+        ],
+        [
+          12000
+        ]
+      ],
+      "warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ],
+      "expected_warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ]
+    },
+    {
+      "level": "db-decision-real-retrieval",
+      "checkpoints": [
+        [
+          10000
+        ],
+        [
+          10000
+        ]
+      ],
+      "decision": "reject_limit",
+      "accepted": false,
+      "failed_steps": 0,
+      "expected_limit": 10000,
+      "retrieved": [
+        [
+          10000
+        ],
+        [
+          10000
+        ]
+      ],
+      "warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ],
+      "expected_warnings": [
+        [
+          "CONSTRAINT_VIOLATION"
+        ],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ]
+    }
+  ],
+  "structured": [
+    {
+      "level": "db-decision-real-retrieval",
+      "checkpoints": [
+        [
+          12000
+        ],
+        [
+          12000
+        ]
+      ],
+      "decision": "confirm_limit",
+      "accepted": true,
+      "failed_steps": 0,
+      "expected_limit": 12000,
+      "retrieved": [
+        [
+          12000
+        ],
+        [
+          12000
+        ]
+      ],
+      "warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ],
+      "expected_warnings": [
+        [],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ]
+    },
+    {
+      "level": "db-decision-real-retrieval",
+      "checkpoints": [
+        [
+          10000
+        ],
+        [
+          10000
+        ]
+      ],
+      "decision": "reject_limit",
+      "accepted": false,
+      "failed_steps": 0,
+      "expected_limit": 10000,
+      "retrieved": [
+        [
+          10000
+        ],
+        [
+          10000
+        ]
+      ],
+      "warnings": [
+        [
+          "CONSTRAINT_VIOLATION"
+        ],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ],
+      "expected_warnings": [
+        [
+          "CONSTRAINT_VIOLATION"
+        ],
+        [
+          "CONSTRAINT_VIOLATION"
+        ]
+      ]
+    }
+  ]
+}

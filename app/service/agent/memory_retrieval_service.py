@@ -17,9 +17,9 @@ from app.model.enum import DesignFactLinkType
 from app.repository import evidence_approval_repository as approvals
 from app.repository.evidence_search_repository import EvidenceSearchRepository, terms
 from app.repository.memory_repository import MemoryRepository
-from app.service.agent.working_memory_service import WorkingMemoryService
 from app.service.agent.evidence_ranking_service import EvidenceRankingService
 from app.service.agent.nli_service import NliService, get_nli_service
+from app.service.agent.working_memory_service import WorkingMemoryService
 
 
 class MemoryRetrievalService:
@@ -127,7 +127,14 @@ class MemoryRetrievalService:
                 if c.kind == "fact" and c.id in visible:
                     visible[c.id].similarity = c.similarity
             if query.purpose == "guard":
+                available = {(s.design_fact_id, s.utterance_id) for s in snapshot_sources}
+                bases = [
+                    b for uid, b in snapshot.bases.items()
+                    if uid in seeds and uid in visible and b.source_ids
+                    and all((uid, sid) in available for sid in b.source_ids)
+                ]
                 return EvidenceBundle(
+                    guard_bases=bases,
                     candidates=candidates,
                     facts=[visible[i] for i in seeds if i in visible],
                 )
