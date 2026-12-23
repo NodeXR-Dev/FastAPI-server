@@ -134,3 +134,25 @@ def test_other_product_does_not_inherit_the_budget():
         ).outcome
         == "abstain"
     )
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("그냥 27000원짜리로 주문하죠.", "violation"),
+        ("바로 32,000원짜리로 발주하세요.", "violation"),
+        ("우선 2만원짜리로 주문해 주세요.", "clear"),
+        ("일단 21,000원짜리로 발주하는 건 어때요?", "abstain"),
+        ("그냥 21,000원짜리 책상으로 주문하죠.", "abstain"),
+        ("그냥 21,000원짜리로 주문하지 마세요.", "abstain"),
+        ("그냥 21,000원짜리로 주문하죠. 배송비 포함이에요.", "abstain"),
+        ("그냥 21,000원짜리로 주문하죠라고 했어요.", "abstain"),
+    ],
+)
+def test_implicit_budget_order(text, expected):
+    assert (
+        judge(
+            text, dimension="제작 예산", kind="CONSTRAINT", value="20000", unit="원"
+        ).outcome
+        == expected
+    )
