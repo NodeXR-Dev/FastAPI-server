@@ -79,9 +79,15 @@ def matches_scope(b, text, budgets):
         implicit = re.match(
             r"^(?:그럼 |그러면 |이제 )?[0-9.,]+\s*만?원짜리", text.strip()
         )
+        # 금액 바로 뒤에 주문 동사가 붙고 다른 대상이 없을 때만 담화 부사를 허용한다.
+        order = re.fullmatch(
+            r"(?:(?:그냥|바로|일단|우선)\s+)?[0-9.,]+\s*만?원짜리로\s*"
+            r"(?:주문|발주)(?:하죠|하자|하세요|해요|할게요|하겠습니다|해 주세요)[.!]?",
+            text.strip(),
+        )
         return (
             budgets == 1
-            and (b.target in text or bool(implicit))
+            and (b.target in text or bool(implicit) or bool(order))
             and not re.search("다른|별도|추가|배송|할인|개당|각각|포함|제외", text)
         )
     return b.target in text and b.dimension in text

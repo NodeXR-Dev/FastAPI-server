@@ -150,6 +150,8 @@ class MemoryGuardGraph:
             }
 
     def confidence_check(self, state: RealtimeAgentState) -> dict:
+        if settings.AGENT_STRUCTURED_GUARD and settings.AGENT_INTERVENTION_ENABLED:
+            return {"guard_passed": False}
         result = state["guard_result"]
         guard_passed = bool(
             result.violated
