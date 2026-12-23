@@ -158,7 +158,7 @@ class RealtimeAgentGraph:
             graph=self.memory_guard_graph,
             state=state,
             config=config,
-            output_keys=("retrieved_facts", "alerts", "errors"),
+            output_keys=("retrieved_facts", "alerts", "conflicts", "errors"),
         )
 
     async def run_rationale_recall(
@@ -231,6 +231,7 @@ class RealtimeAgentGraph:
                 user_id=state["user_id"],
                 utterance_id=state["utterance_id"],
                 topic_id=state["topic_id"],
+                conflicts=state.get("conflicts", []),
                 alerts=state["alerts"],
                 responses=state["responses"],
                 generation_requests=state["generation_requests"],

@@ -1,0 +1,12 @@
+[
+  {"at_ms":0,"primary":0,"move":"OTHER","stance":"NEUTRAL","route":[],"guides":[]},
+  {"at_ms":8000,"primary":1,"move":"PROPOSE","stance":"FOR","route":["memory_guard"],"guides":[]},
+  {"at_ms":11000,"primary":1,"move":"AGREE","stance":"FOR","target":1,"route":[],"guides":[]},
+  {"at_ms":51000,"primary":3,"move":"ASK","stance":"NEUTRAL","route":[],"guides":[]},
+  {"at_ms":51000,"primary":1,"move":"INFORM","stance":"NEUTRAL","route":[],"guides":[]},
+  {"at_ms":115000,"primary":1,"move":"ASK","stance":"NEUTRAL","route":[],"guides":[]},
+  {"at_ms":120000,"primary":1,"move":"AGREE","stance":"FOR","target":5,"route":[],"guides":[]},
+  {"at_ms":220000,"primary":3,"move":"PROPOSE","stance":"FOR","route":["memory_guard"],"guides":[]},
+  {"at_ms":280000,"primary":3,"move":"DISAGREE","stance":"AGAINST","route":[],"guides":[]},
+  {"at_ms":321000,"primary":3,"move":"DECIDE","stance":"FOR","route":["memory_guard"],"guides":[],"pending":[0,1,2,3,4,5,6,7,8,9],"alerts":[],"facts":[]}
+]

@@ -1,0 +1,84 @@
+{
+  "ev-before.json": [
+    {
+      "recall5": 0.9047619047619048,
+      "mrr": 1.0,
+      "ndcg5": 0.9195352442159894,
+      "relation_f1": 0.5263157894736842,
+      "citation_precision": 0.5,
+      "answered": 6,
+      "exact_citations": 3,
+      "irrelevant_citations": 9,
+      "negative_answers": 0,
+      "future_hits": 0,
+      "p95_ms": 20.9958
+    },
+    {
+      "recall5": 0.9047619047619048,
+      "mrr": 1.0,
+      "ndcg5": 0.9195352442159894,
+      "relation_f1": 0.5263157894736842,
+      "citation_precision": 0.5,
+      "answered": 6,
+      "exact_citations": 3,
+      "irrelevant_citations": 9,
+      "negative_answers": 0,
+      "future_hits": 0,
+      "p95_ms": 18.8845
+    },
+    {
+      "recall5": 0.9047619047619048,
+      "mrr": 1.0,
+      "ndcg5": 0.9195352442159894,
+      "relation_f1": 0.5263157894736842,
+      "citation_precision": 0.5,
+      "answered": 6,
+      "exact_citations": 3,
+      "irrelevant_citations": 9,
+      "negative_answers": 0,
+      "future_hits": 0,
+      "p95_ms": 21.7764
+    }
+  ],
+  "candidate.json": [
+    {
+      "recall5": 0.9047619047619048,
+      "mrr": 1.0,
+      "ndcg5": 0.9195352442159894,
+      "relation_f1": 0.5263157894736842,
+      "citation_precision": 1.0,
+      "answered": 5,
+      "exact_citations": 5,
+      "irrelevant_citations": 0,
+      "negative_answers": 0,
+      "future_hits": 0,
+      "p95_ms": 35.332
+    },
+    {
+      "recall5": 0.9047619047619048,
+      "mrr": 1.0,
+      "ndcg5": 0.9195352442159894,
+      "relation_f1": 0.5263157894736842,
+      "citation_precision": 1.0,
+      "answered": 5,
+      "exact_citations": 5,
+      "irrelevant_citations": 0,
+      "negative_answers": 0,
+      "future_hits": 0,
+      "p95_ms": 36.7715
+    },
+    {
+      "recall5": 0.9047619047619048,
+      "mrr": 1.0,
+      "ndcg5": 0.9195352442159894,
+      "relation_f1": 0.5263157894736842,
+      "citation_precision": 1.0,
+      "answered": 5,
+      "exact_citations": 5,
+      "irrelevant_citations": 0,
+      "negative_answers": 0,
+      "future_hits": 0,
+      "p95_ms": 46.0313
+    }
+  ]
+}

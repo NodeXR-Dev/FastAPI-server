@@ -58,6 +58,12 @@ class NoiseFilterService:
     def _match_key(cls, text: str) -> str:
         return (text or "").strip().strip(cls._TRAILING).strip().casefold()
 
+    @classmethod
+    def is_acknowledgement(cls, text: str) -> bool:
+        # Keep explicit objections on the regular agent path.
+        key=cls._match_key(text)
+        return key in cls.STORE_ONLY_TOKENS and key not in {"아니","아니요","아냐","글쎄","음글쎄"}
+
     @staticmethod
     def is_shadow_mode() -> bool:
         return settings.NOISE_FILTER_MODE == "shadow"

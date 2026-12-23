@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import case, or_, select
@@ -29,6 +30,13 @@ from app.model.memory import (
 )
 
 logger = get_logger(__name__)
+
+
+def fact_time_filter(cutoff: datetime) -> tuple:
+    return (
+        DesignFact.created_at <= cutoff,
+        or_(DesignFact.updated_at.is_(None), DesignFact.updated_at <= cutoff),
+    )
 
 
 class MemoryRepository:
@@ -246,6 +254,8 @@ class MemoryRepository:
                 SemanticMemory.topic_id == topic_id,
                 SemanticMemory.memory_type == memory_type,
                 SemanticMemory.status == MemoryStatus.ACTIVE,
+                SemanticMemory.target_scope.is_(None),
+                SemanticMemory.design_dimension.is_(None),
             )
             .order_by(SemanticMemory.created_at.desc())
             .limit(1)
@@ -285,6 +295,7 @@ class MemoryRepository:
         fact_types: Iterable[DesignFactType],
         statuses: Iterable[DesignFactStatus],
         top_k: int,
+        cutoff: datetime,
     ) -> list[FactRecord]:
         fact_types = list(fact_types)
         statuses = list(statuses)
@@ -297,6 +308,7 @@ class MemoryRepository:
             db.query(DesignFact, distance.label("cosine_distance"))
             .filter(
                 DesignFact.room_id == room_id,
+                *fact_time_filter(cutoff),
                 DesignFact.fact_type.in_(fact_types),
                 DesignFact.status.in_(statuses),
                 DesignFact.embedding.isnot(None),
@@ -306,7 +318,7 @@ class MemoryRepository:
             .all()
         )
         records = [
-            self._fact_record(fact, similarity=1.0 - float(cosine_distance))
+            self.fact_record(fact, similarity=1.0 - float(cosine_distance))
             for fact, cosine_distance in rows
         ]
         vector_count = len(records)
@@ -321,6 +333,7 @@ class MemoryRepository:
                 fact_types=fact_types,
                 statuses=statuses,
                 top_k=top_k,
+                cutoff=cutoff,
             )
         logger.info(
             "[agent_fact_retrieval] room_id=%s | topic_id=%s | vector_count=%s "
@@ -343,6 +356,7 @@ class MemoryRepository:
         embedding: list[float],
         memory_types: Iterable[SemanticMemoryType],
         top_k: int,
+        cutoff: datetime,
     ) -> list[MemoryRecord]:
         memory_types = list(memory_types)
         topic_order = case(
@@ -354,6 +368,8 @@ class MemoryRepository:
             db.query(SemanticMemory, distance.label("cosine_distance"))
             .filter(
                 SemanticMemory.room_id == room_id,
+                SemanticMemory.created_at <= cutoff,
+                or_(SemanticMemory.time_window_end.is_(None), SemanticMemory.time_window_end <= cutoff),
                 SemanticMemory.memory_type.in_(memory_types),
                 SemanticMemory.status == MemoryStatus.ACTIVE,
                 SemanticMemory.embedding.isnot(None),
@@ -377,6 +393,7 @@ class MemoryRepository:
                 topic_id=topic_id,
                 memory_types=memory_types,
                 top_k=top_k,
+                cutoff=cutoff,
             )
         logger.info(
             "[agent_memory_retrieval] room_id=%s | topic_id=%s | vector_count=%s "
@@ -397,6 +414,8 @@ class MemoryRepository:
         room_id: UUID,
         seed_fact_ids: list[UUID],
         link_types: Iterable[DesignFactLinkType],
+        cutoff: datetime,
+        history: bool = False,
     ) -> tuple[list[FactRecord], list[FactLinkRecord], list[SourceUtteranceRecord]]:
         if not seed_fact_ids:
             return [], [], []
@@ -405,6 +424,7 @@ class MemoryRepository:
             db.query(DesignFactLink)
             .filter(
                 DesignFactLink.room_id == room_id,
+                DesignFactLink.created_at <= cutoff,
                 DesignFactLink.link_type.in_(list(link_types)),
                 or_(
                     DesignFactLink.from_fact_id.in_(seed_fact_ids),
@@ -423,11 +443,18 @@ class MemoryRepository:
             db.query(DesignFact)
             .filter(
                 DesignFact.room_id == room_id,
+                *fact_time_filter(cutoff),
                 DesignFact.design_fact_id.in_(related_ids),
             )
             .order_by(DesignFact.created_at.asc())
             .all()
         )
+        visible = {f.design_fact_id for f in facts if history or f.status in ("ACTIVE", "CONFIRMED")}
+        links = [link for link in links if {link.from_fact_id, link.to_fact_id} <= visible]
+        connected = set(seed_fact_ids) & visible
+        for link in links:
+            connected.update((link.from_fact_id, link.to_fact_id))
+        facts = [f for f in facts if f.design_fact_id in connected]
         source_rows = (
             db.query(DesignFactUtteranceLink, Utterance)
             .join(
@@ -436,13 +463,16 @@ class MemoryRepository:
             )
             .filter(
                 Utterance.room_id == room_id,
-                DesignFactUtteranceLink.design_fact_id.in_(related_ids),
+                DesignFactUtteranceLink.design_fact_id.in_(connected),
+                DesignFactUtteranceLink.created_at <= cutoff,
+                Utterance.created_at <= cutoff,
+                Utterance.state != "SKIP",
             )
             .order_by(Utterance.created_at.asc())
             .all()
         )
         return (
-            [self._fact_record(fact) for fact in facts],
+            [self.fact_record(fact) for fact in facts],
             [
                 FactLinkRecord(
                     from_fact_id=link.from_fact_id,
@@ -474,6 +504,7 @@ class MemoryRepository:
         fact_types: list[DesignFactType],
         statuses: list[DesignFactStatus],
         top_k: int,
+        cutoff: datetime,
     ) -> list[FactRecord]:
         if len(records) >= top_k:
             return records
@@ -481,6 +512,7 @@ class MemoryRepository:
         existing_ids = [record.design_fact_id for record in records]
         query = db.query(DesignFact).filter(
             DesignFact.room_id == room_id,
+            *fact_time_filter(cutoff),
             DesignFact.fact_type.in_(fact_types),
             DesignFact.status.in_(statuses),
         )
@@ -494,7 +526,7 @@ class MemoryRepository:
             .limit(top_k - len(records))
             .all()
         )
-        return [*records, *(self._fact_record(fact) for fact in fallback)]
+        return [*records, *(self.fact_record(fact) for fact in fallback)]
 
     def _append_memory_fallback(
         self,
@@ -505,6 +537,7 @@ class MemoryRepository:
         topic_id: UUID | None,
         memory_types: list[SemanticMemoryType],
         top_k: int,
+        cutoff: datetime,
     ) -> list[MemoryRecord]:
         if len(records) >= top_k:
             return records
@@ -512,6 +545,8 @@ class MemoryRepository:
         existing_ids = [record.semantic_memory_id for record in records]
         query = db.query(SemanticMemory).filter(
             SemanticMemory.room_id == room_id,
+            SemanticMemory.created_at <= cutoff,
+            or_(SemanticMemory.time_window_end.is_(None), SemanticMemory.time_window_end <= cutoff),
             SemanticMemory.memory_type.in_(memory_types),
             SemanticMemory.status == MemoryStatus.ACTIVE,
         )
@@ -549,7 +584,7 @@ class MemoryRepository:
         ]
         return max(similarities) if similarities else None
 
-    def _fact_record(
+    def fact_record(
         self,
         fact: DesignFact,
         *,

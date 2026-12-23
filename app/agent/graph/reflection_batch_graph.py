@@ -10,7 +10,7 @@ from app.agent.node.reflection_batch_node import ReflectionBatchNode
 from app.agent.schema.reflection_batch_schema import (
     BatchAnalysisResult,
 )
-from app.agent.state.reflection_batch_state import ReflectionBatchState
+from app.agent.state.reflection_batch_state import BatchPlan, ReflectionBatchState
 from app.core.config import settings
 from app.core.logger import get_logger
 from app.service.agent.reflection_batch_service import (
@@ -63,10 +63,14 @@ class ReflectionBatchGraph:
         *,
         room_id: UUID,
         batch_run_id: UUID | None = None,
+        reason: str = "periodic",
+        topic_filter: list[UUID] | None = None,
     ) -> ReflectionBatchState:
         run_id = batch_run_id or uuid4()
         initial_state: ReflectionBatchState = {
             "batch_run_id": run_id,
+            "plan": BatchPlan(topic_filter=topic_filter),
+            "reason": reason,
             "room_id": room_id,
             "utterances": [],
             "graph_events": [],
@@ -95,6 +99,7 @@ class ReflectionBatchGraph:
     async def load_batch_data(self, state: ReflectionBatchState) -> dict:
         utterances, graph_events, topic_ids = await asyncio.to_thread(
             self.service.load_batch_data,
+            plan=state["plan"],
             room_id=state["room_id"],
         )
         self._add_trace_counts(
@@ -110,7 +115,7 @@ class ReflectionBatchGraph:
 
     @staticmethod
     def route_after_load(state: ReflectionBatchState) -> str:
-        if state["utterances"] or state["graph_events"]:
+        if state["utterances"] or state["graph_events"] or state["plan"].confirmations:
             return "retrieve_related_context"
         return END
 
@@ -121,8 +126,9 @@ class ReflectionBatchGraph:
             topic_ids=state["topic_ids"],
             graph_events=state["graph_events"],
         )
+        known = {t.topic_id for t in topics}
         return {
-            "topics": topics,
+            "topics": [*topics, *(t for t in state["plan"].topics if t.topic_id not in known)],
             "existing_facts": facts,
             "semantic_memories": memories,
         }
@@ -150,6 +156,15 @@ class ReflectionBatchGraph:
         context = self._require_context(state)
         try:
             result = await self.node.resegment_topics(context)
+            # 명시적 결정의 원발화는 승인 당시에 기록한 주제와 함께 유지한다.
+            protected = state["plan"].protected_sources
+            result = result.model_copy(
+                update={
+                    "assignments": [
+                        a for a in result.assignments if a.utterance_id not in protected
+                    ]
+                }
+            )
             updated, moved = self.service.apply_topic_resegmentation(
                 context=context,
                 result=result,
@@ -177,6 +192,20 @@ class ReflectionBatchGraph:
     async def validate_analysis(self, state: ReflectionBatchState) -> dict:
         context = self._require_context(state)
         analysis = state["analysis_result"] or BatchAnalysisResult()
+
+        plan = state.get("plan")
+        if plan:
+            # 잠정 제안, 거절, 과거 확정을 배치가 새 제약으로 되살리지 않는다.
+            facts = [
+                f
+                for f in analysis.facts
+                if f.fact_type not in ("DECISION", "CONSTRAINT")
+                or (
+                    not plan.protected_sources.intersection(f.source_utterance_ids)
+                    and (f.target_scope, f.design_dimension) not in plan.confirmed_keys
+                )
+            ]
+            analysis = analysis.model_copy(update={"facts": facts})
 
         try:
             validated = self.service.validate_analysis(
@@ -275,6 +304,8 @@ class ReflectionBatchGraph:
     async def persist_reflection(self, state: ReflectionBatchState) -> dict:
         result = await asyncio.to_thread(
             self.service.persist_reflection,
+            plan=state["plan"],
+            context=self._require_context(state),
             room_id=state["room_id"],
             utterance_ids=[item.utterance_id for item in state["utterances"]],
             graph_event_ids=[item.graph_event_id for item in state["graph_events"]],

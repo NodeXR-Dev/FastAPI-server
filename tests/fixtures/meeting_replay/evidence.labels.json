@@ -1,0 +1,8 @@
+{
+  "review": "pending",
+  "split": "synthetic-dev",
+  "relevant": [[1,2,3],[3],[4],[5],[6,7],[11],[1,2,3],[]],
+  "citations": [[1,2,3],[3],[4],[5],[6,7],[11],[1,2,3],[]],
+  "relations": [[[2,1,"RATIONALE_OF"],[3,1,"CONSTRAINS"]],[],[],[],[[7,6,"OPPOSES"]],[],[[2,1,"RATIONALE_OF"],[3,1,"CONSTRAINS"]],[]],
+  "required_reason": [2,null,null,null,7,null,2,null]
+}

@@ -26,7 +26,9 @@ T = TypeVar("T")
 async def _drain_with_scheduler(room_id: UUID) -> None:
     if not settings.REFLECTION_BATCH_ENABLED:
         return
-    await get_reflection_scheduler().run_room_until_drained(room_id)
+    scheduler = get_reflection_scheduler()
+    key = await asyncio.to_thread(scheduler.enqueue_meeting_end, room_id)
+    await scheduler.run_room_until_drained(room_id, end_request=key)
 
 
 class MeetingReportTaskService:

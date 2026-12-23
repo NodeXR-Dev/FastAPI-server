@@ -59,6 +59,8 @@
 
 ### NX-R05. 실시간·Reflection 배치
 
+- [방장 결정 이력](working-memory.md)은 같은 방, 대상, 속성, 조건에서 명시적 승인만 현재 결정으로 사용한다. 이전 배치가 늦게 끝나도 현재 결정을 되돌릴 수 없다.
+
 - 발화 상태 enum은 `NOREFLECT`, `REFLECT`, `SKIP`이다. 배치 대상은 최근 5분에 한정되지 않고 미처리 발화·`processed_at`이 없는 그래프 이벤트다.
 - 기본 간격은 300초이며 이는 실행 설정이지 모든 memory의 최대 갱신 지연 보장이 아니다.
 - 기존 room 단위 PostgreSQL advisory lock으로 중복 배치를 방지한다. Fact/Link/Memory/Topic 기록이 모두 성공한 transaction에서만 완료 상태를 갱신한다.
@@ -92,3 +94,7 @@
 - 실사용 회의 데이터의 저장/재사용/외부 LLM·tracing 전송은 권한과 목적을 확인한다. 평가 데이터는 synthetic 또는 승인된 비식별 자료를 사용한다.
 - 리포트 HTML API는 확인한 코드에서 UUID URL 접근 방식 및 noindex/no-referrer/no-store를 사용한다. URL 자체를 민감정보처럼 보호하며 향후 접근 제어 강화는 별도 결정한다.
 - 데이터 및 enum 변경은 버전·migration·기존 자료 보존·rollback 및 Unity 계약을 검증한다.
+
+## 회의 근거 검색
+
+[검색과 인용 규칙](evidence-retrieval.md)에 따라 현재 방과 판단 시점의 원문만 사용한다. 내부 검증 결과는 직접 노출하지 않는다. 직접 요청은 요청자에게만 답하고 Agent가 제안한 검색은 해당 방장의 제안별 승인을 한 번만 사용한다. 설계 결정 확정과 검색 승인은 분리한다.

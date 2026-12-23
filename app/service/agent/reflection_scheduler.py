@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.core.logger import get_logger
 from app.db.session import SessionLocal
 from app.repository.reflection_batch_repository import ReflectionBatchRepository
-from app.service.agent.reflection_batch_service import ReflectionBatchService
+from app.service.agent.reflection_batch_service import ReflectionBatchService, StaleReflectionError
 
 logger = get_logger(__name__)
 
@@ -40,9 +40,7 @@ class ReflectionScheduler:
             if interval_seconds is None
             else interval_seconds
         )
-        self.max_consecutive_failures = (
-            settings.REFLECTION_BATCH_MAX_CONSECUTIVE_FAILURES
-        )
+        self.max_consecutive_failures = settings.REFLECTION_BATCH_MAX_CONSECUTIVE_FAILURES
         self._failure_counts: dict[UUID, int] = {}
         self._retry_after: dict[UUID, float] = {}
         self._stop_event = asyncio.Event()
@@ -78,17 +76,21 @@ class ReflectionScheduler:
         logger.info("[reflection_scheduler_stopped]")
 
     async def _run_loop(self) -> None:
+        next_period = time.monotonic() + self.interval_seconds
         while not self._stop_event.is_set():
             try:
                 await asyncio.wait_for(
                     self._stop_event.wait(),
-                    timeout=self.interval_seconds,
+                    timeout=max(0, min(2, next_period - time.monotonic())),
                 )
                 continue
             except TimeoutError:
                 pass
             try:
-                await self.run_once()
+                if time.monotonic() >= next_period:
+                    next_period = time.monotonic() + self.interval_seconds
+                    await self.run_once()
+                await self.run_requested()
             except asyncio.CancelledError:
                 raise
             except Exception as error:
@@ -96,6 +98,41 @@ class ReflectionScheduler:
                     "[reflection_scheduler_iteration_failed] error=%s",
                     str(error),
                 )
+
+    def enqueue_meeting_end(self, room_id: UUID) -> UUID:
+        """종료 작업이 중단되어도 전역 큐에서 방 전체를 이어서 처리한다."""
+        key = uuid4()
+        with self.session_factory() as db, db.begin():
+            self.lock_repository.enqueue(
+                db, room_id=room_id, request_id=key, topic_id=None, reason="meeting_end"
+            )
+        return key
+
+    def _requests(self):
+        with self.session_factory() as db, db.begin():
+            return [
+                (r.room_id, r.topic_id, r.request_id, r.reason)
+                for r in self.lock_repository.pending(db)
+            ]
+
+    def _complete(self, room_id, ids):
+        with self.session_factory() as db, db.begin():
+            self.lock_repository.complete(db, room_id, ids)
+
+    async def run_requested(self) -> None:
+        """읽어 둔 요청만 완료한다. 경합·장애 시나 다음 페이지가 있으면 다시 읽는다."""
+        groups = {}
+        for room, topic, key, reason in await asyncio.to_thread(self._requests):
+            groups.setdefault(room, []).append((topic, key, reason))
+        for room, requests in groups.items():
+            if self._is_backing_off(room):
+                continue
+            topics, ids, reasons = zip(*requests)
+            topic_filter = None if None in topics else sorted(set(topics))
+            if await self._run_room(
+                room, reason="+".join(sorted(set(reasons))), topic_filter=topic_filter
+            ):
+                await asyncio.to_thread(self._complete, room, ids)
 
     async def run_once(self) -> None:
         room_ids = await asyncio.to_thread(self.service.find_pending_room_ids)
@@ -108,7 +145,8 @@ class ReflectionScheduler:
         self,
         room_id: UUID,
         *,
-        max_runs: int = 5,
+        end_request: UUID | None = None,
+        max_runs: int | None = None,
         retry_delay_seconds: float = 2.0,
     ) -> None:
         """한 방의 미처리 발화·그래프 이벤트를 주기를 기다리지 않고 반영한다.
@@ -117,29 +155,43 @@ class ReflectionScheduler:
         한다. 주기 실행과 같은 advisory lock 을 쓰므로 둘이 겹쳐 돌지 않는다. 주기 실행이
         이 방을 잡고 있으면 잠시 기다렸다 다시 확인한다. 배치가 실패하면 더 돌지 않는다.
         """
-        for attempt in range(max_runs):
+        attempt = 0
+        collisions = 0
+        while max_runs is None or attempt < max_runs:
+            attempt += 1
             pending_room_ids = await asyncio.to_thread(self.service.find_pending_room_ids)
             if room_id not in pending_room_ids:
+                if end_request:
+                    await asyncio.to_thread(self._complete, room_id, [end_request])
                 return
             if self._is_backing_off(room_id):
                 return
             failures_before = self._failure_counts.get(room_id, 0)
-            await self._run_room(room_id)
+            done = await self._run_room(room_id, reason="meeting_end")
             if self._failure_counts.get(room_id, 0) > failures_before:
                 logger.warning(
                     "[reflection_drain_stopped_on_failure] room_id=%s | attempt=%s",
                     room_id,
-                    attempt + 1,
+                    attempt,
                 )
                 return
-            await asyncio.sleep(retry_delay_seconds)
+            if done is None:
+                collisions += 1
+                if collisions >= 5:
+                    break
+                await asyncio.sleep(retry_delay_seconds)
+            else:
+                collisions = 0
         logger.warning(
             "[reflection_drain_incomplete] room_id=%s | max_runs=%s",
             room_id,
             max_runs,
         )
 
-    async def _run_room(self, room_id: UUID) -> None:
+    async def _run_room(
+        self, room_id: UUID, *, reason: str = "periodic", topic_filter: list[UUID] | None = None
+    ) -> bool | None:
+        """True면 마지막 페이지, False면 후속 페이지, None이면 경합 또는 실패다."""
         lock_db = self.session_factory()
         acquired = False
         batch_run_id = uuid4()
@@ -169,12 +221,25 @@ class ReflectionScheduler:
                     "batch_run_id": str(batch_run_id),
                 },
                 tags=["reflection-batch", "cold-path"],
-                metadata={"room_id": str(room_id), "batch_run_id": str(batch_run_id)},
+                metadata={
+                    "room_id": str(room_id),
+                    "batch_run_id": str(batch_run_id),
+                    "reason": reason,
+                },
             ) as batch_trace:
-                state = await self.graph.ainvoke(
-                    room_id=room_id,
-                    batch_run_id=batch_run_id,
-                )
+                for attempt in range(2):
+                    try:
+                        state = await self.graph.ainvoke(
+                            room_id=room_id,
+                            batch_run_id=batch_run_id,
+                            reason=reason,
+                            topic_filter=topic_filter,
+                        )
+                        break
+                    except StaleReflectionError:
+                        if attempt:
+                            return None
+                        logger.info("[reflection_retry] room_id=%s | reason=%s", room_id, reason)
                 result = state.get("persistence_result")
                 analysis = state.get("analysis_result")
                 if batch_trace is not None:
@@ -185,9 +250,15 @@ class ReflectionScheduler:
                             "topic_count": len(state.get("topic_ids", [])),
                             "retrieved_fact_count": len(state.get("existing_facts", [])),
                             "retrieved_memory_count": len(state.get("semantic_memories", [])),
-                            "generated_fact_count": len(analysis.facts) if analysis is not None else 0,
-                            "generated_link_count": len(analysis.links) if analysis is not None else 0,
-                            "persistence_result": result.model_dump() if result is not None else None,
+                            "generated_fact_count": len(analysis.facts)
+                            if analysis is not None
+                            else 0,
+                            "generated_link_count": len(analysis.links)
+                            if analysis is not None
+                            else 0,
+                            "persistence_result": result.model_dump()
+                            if result is not None
+                            else None,
                         }
                     )
             elapsed_ms = (time.perf_counter() - started_at) * 1000
@@ -210,6 +281,10 @@ class ReflectionScheduler:
                 elapsed_ms,
             )
             self._clear_failure(room_id)
+            return (
+                len(state.get("utterances", [])) < settings.REFLECTION_BATCH_MAX_UTTERANCES
+                and len(state.get("graph_events", [])) < settings.REFLECTION_BATCH_MAX_GRAPH_EVENTS
+            )
         except asyncio.CancelledError:
             raise
         except Exception as error:
@@ -267,8 +342,7 @@ class ReflectionScheduler:
         delay_seconds = self.interval_seconds * backoff_cycles
         self._retry_after[room_id] = time.monotonic() + delay_seconds
         logger.warning(
-            "[reflection_batch_backoff_applied] room_id=%s | failure_count=%s "
-            "| delay_seconds=%.1f",
+            "[reflection_batch_backoff_applied] room_id=%s | failure_count=%s | delay_seconds=%.1f",
             room_id,
             failure_count,
             delay_seconds,
