@@ -13,6 +13,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.agent.schema.conflict_schema import GuardBasis
 from app.agent.schema.realtime_agent_schema import (
     FactLinkRecord,
     FactRecord,
@@ -99,6 +100,7 @@ class CitationChoice(BaseModel):
 
 
 class EvidenceBundle(BaseModel):
+    guard_bases: list[GuardBasis] = Field(default_factory=list, exclude=True)
     candidates: list[Candidate] = Field(default_factory=list)
     facts: list[FactRecord] = Field(default_factory=list)
     links: list[FactLinkRecord] = Field(default_factory=list)

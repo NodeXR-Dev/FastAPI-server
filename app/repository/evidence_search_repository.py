@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.agent.schema.conflict_schema import GuardBasis
 from app.agent.schema.evidence_schema import Candidate, EvidenceQuery, RawSource
 from app.agent.schema.realtime_agent_schema import FactRecord, SourceUtteranceRecord
 from app.model import Base, DesignFact, DesignFactUtteranceLink, Utterance
@@ -39,6 +40,7 @@ def _utterances(q):
 
 @dataclass
 class MemorySnapshot:
+    bases: dict[UUID, GuardBasis] = field(default_factory=dict)
     facts: dict[UUID, FactRecord] = field(default_factory=dict)
     sources: list[SourceUtteranceRecord] = field(default_factory=list)
     blocked: set[UUID] = field(default_factory=set)
@@ -295,6 +297,13 @@ class EvidenceSearchRepository:
                 target_scope=claim["target"],
                 design_dimension=claim["dimension"],
             )
+            if q.purpose == "guard":
+                snapshot.bases[uid] = GuardBasis(
+                    room_id=q.room_id, topic_id=row["topic_id"], fact_id=uid,
+                    source_ids=row["source_ids"], version=row["version"],
+                    recorded_at=row["created_at"], status=status, action=row["action"],
+                    **claim,
+                )
             sources.extend((uid, UUID(x)) for x in row["source_ids"])
         raw = self.originals(db, q, {x for _, x in sources})
         snapshot.sources = [
