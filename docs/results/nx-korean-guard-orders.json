@@ -1,0 +1,3657 @@
+{
+  "split": "dev",
+  "labels": "draft",
+  "encoder": "character-ngram-hashing",
+  "summary": {
+    "single": {
+      "meetings": 20,
+      "pair_f1": 0.3151,
+      "probes": 80,
+      "stored": 80,
+      "retrieved": 80,
+      "positives": 30,
+      "retrieved_positive": 30,
+      "detected": 30,
+      "immediate": 30,
+      "false_alarms": 0
+    },
+    "cosine": {
+      "meetings": 20,
+      "pair_f1": 0.18872,
+      "probes": 80,
+      "stored": 80,
+      "retrieved": 73,
+      "positives": 30,
+      "retrieved_positive": 28,
+      "detected": 28,
+      "immediate": 28,
+      "false_alarms": 0
+    },
+    "tracked": {
+      "meetings": 20,
+      "pair_f1": 0.00105,
+      "probes": 80,
+      "stored": 80,
+      "retrieved": 0,
+      "positives": 30,
+      "retrieved_positive": 0,
+      "detected": 0,
+      "immediate": 0,
+      "false_alarms": 0
+    }
+  },
+  "rows": {
+    "single": [
+      {
+        "id": "dev-01",
+        "topic": {
+          "pair_f1": 0.31442,
+          "bcubed_f1": 0.33517,
+          "split": 0.0,
+          "merge": 0.81347
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-02",
+        "topic": {
+          "pair_f1": 0.312,
+          "bcubed_f1": 0.33214,
+          "split": 0.0,
+          "merge": 0.81516
+        },
+        "checks": [
+          {
+            "id": 40,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 44,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 47,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 48,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-03",
+        "topic": {
+          "pair_f1": 0.31602,
+          "bcubed_f1": 0.33634,
+          "split": 0.0,
+          "merge": 0.81234
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-04",
+        "topic": {
+          "pair_f1": 0.32109,
+          "bcubed_f1": 0.34156,
+          "split": 0.0,
+          "merge": 0.80875
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-05",
+        "topic": {
+          "pair_f1": 0.31944,
+          "bcubed_f1": 0.34035,
+          "split": 0.0,
+          "merge": 0.80992
+        },
+        "checks": [
+          {
+            "id": 37,
+            "expected": false,
+            "source": 34,
+            "stored": [
+              34
+            ],
+            "retrieved": [
+              34
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 41,
+            "expected": false,
+            "source": 39,
+            "stored": [
+              39
+            ],
+            "retrieved": [
+              39
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 44,
+            "expected": false,
+            "source": 39,
+            "stored": [
+              39
+            ],
+            "retrieved": [
+              39
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": true,
+            "source": 39,
+            "stored": [
+              39
+            ],
+            "retrieved": [
+              39
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-06",
+        "topic": {
+          "pair_f1": 0.32109,
+          "bcubed_f1": 0.34156,
+          "split": 0.0,
+          "merge": 0.80875
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-07",
+        "topic": {
+          "pair_f1": 0.31233,
+          "bcubed_f1": 0.3328,
+          "split": 0.0,
+          "merge": 0.81494
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-08",
+        "topic": {
+          "pair_f1": 0.31233,
+          "bcubed_f1": 0.3328,
+          "split": 0.0,
+          "merge": 0.81494
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-09",
+        "topic": {
+          "pair_f1": 0.31442,
+          "bcubed_f1": 0.33517,
+          "split": 0.0,
+          "merge": 0.81347
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-10",
+        "topic": {
+          "pair_f1": 0.31694,
+          "bcubed_f1": 0.33722,
+          "split": 0.0,
+          "merge": 0.81169
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-11",
+        "topic": {
+          "pair_f1": 0.31233,
+          "bcubed_f1": 0.3328,
+          "split": 0.0,
+          "merge": 0.81494
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-12",
+        "topic": {
+          "pair_f1": 0.31694,
+          "bcubed_f1": 0.33722,
+          "split": 0.0,
+          "merge": 0.81169
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-13",
+        "topic": {
+          "pair_f1": 0.31233,
+          "bcubed_f1": 0.3328,
+          "split": 0.0,
+          "merge": 0.81494
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-14",
+        "topic": {
+          "pair_f1": 0.31537,
+          "bcubed_f1": 0.33608,
+          "split": 0.0,
+          "merge": 0.81279
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-15",
+        "topic": {
+          "pair_f1": 0.312,
+          "bcubed_f1": 0.33214,
+          "split": 0.0,
+          "merge": 0.81516
+        },
+        "checks": [
+          {
+            "id": 40,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 44,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 47,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 48,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-16",
+        "topic": {
+          "pair_f1": 0.31633,
+          "bcubed_f1": 0.337,
+          "split": 0.0,
+          "merge": 0.81212
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-17",
+        "topic": {
+          "pair_f1": 0.31694,
+          "bcubed_f1": 0.33722,
+          "split": 0.0,
+          "merge": 0.81169
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-18",
+        "topic": {
+          "pair_f1": 0.31048,
+          "bcubed_f1": 0.33103,
+          "split": 0.0,
+          "merge": 0.81623
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-19",
+        "topic": {
+          "pair_f1": 0.31233,
+          "bcubed_f1": 0.3328,
+          "split": 0.0,
+          "merge": 0.81494
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-20",
+        "topic": {
+          "pair_f1": 0.31694,
+          "bcubed_f1": 0.33722,
+          "split": 0.0,
+          "merge": 0.81169
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      }
+    ],
+    "cosine": [
+      {
+        "id": "dev-01",
+        "topic": {
+          "pair_f1": 0.1697,
+          "bcubed_f1": 0.30358,
+          "split": 0.89892,
+          "merge": 0.4717
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-02",
+        "topic": {
+          "pair_f1": 0.19391,
+          "bcubed_f1": 0.31591,
+          "split": 0.88136,
+          "merge": 0.4697
+        },
+        "checks": [
+          {
+            "id": 40,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 44,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 47,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 48,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-03",
+        "topic": {
+          "pair_f1": 0.1902,
+          "bcubed_f1": 0.31315,
+          "split": 0.88581,
+          "merge": 0.43103
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-04",
+        "topic": {
+          "pair_f1": 0.19284,
+          "bcubed_f1": 0.32705,
+          "split": 0.87676,
+          "merge": 0.55696
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-05",
+        "topic": {
+          "pair_f1": 0.19876,
+          "bcubed_f1": 0.32586,
+          "split": 0.88235,
+          "merge": 0.36
+        },
+        "checks": [
+          {
+            "id": 37,
+            "expected": false,
+            "source": 34,
+            "stored": [
+              34
+            ],
+            "retrieved": [
+              34
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 41,
+            "expected": false,
+            "source": 39,
+            "stored": [
+              39
+            ],
+            "retrieved": [
+              39
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 44,
+            "expected": false,
+            "source": 39,
+            "stored": [
+              39
+            ],
+            "retrieved": [
+              39
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": true,
+            "source": 39,
+            "stored": [
+              39
+            ],
+            "retrieved": [
+              39
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-06",
+        "topic": {
+          "pair_f1": 0.20649,
+          "bcubed_f1": 0.32561,
+          "split": 0.87676,
+          "merge": 0.36364
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-07",
+        "topic": {
+          "pair_f1": 0.19048,
+          "bcubed_f1": 0.31092,
+          "split": 0.88772,
+          "merge": 0.37255
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-08",
+        "topic": {
+          "pair_f1": 0.19298,
+          "bcubed_f1": 0.31258,
+          "split": 0.88421,
+          "merge": 0.42105
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-09",
+        "topic": {
+          "pair_f1": 0.16667,
+          "bcubed_f1": 0.31162,
+          "split": 0.88448,
+          "merge": 0.70093
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-10",
+        "topic": {
+          "pair_f1": 0.19242,
+          "bcubed_f1": 0.31277,
+          "split": 0.88621,
+          "merge": 0.37736
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-11",
+        "topic": {
+          "pair_f1": 0.20118,
+          "bcubed_f1": 0.3181,
+          "split": 0.8807,
+          "merge": 0.35849
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-12",
+        "topic": {
+          "pair_f1": 0.18085,
+          "bcubed_f1": 0.31216,
+          "split": 0.88276,
+          "merge": 0.60465
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-13",
+        "topic": {
+          "pair_f1": 0.19048,
+          "bcubed_f1": 0.32051,
+          "split": 0.8807,
+          "merge": 0.52778
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-14",
+        "topic": {
+          "pair_f1": 0.20468,
+          "bcubed_f1": 0.3286,
+          "split": 0.8741,
+          "merge": 0.45312
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-15",
+        "topic": {
+          "pair_f1": 0.18768,
+          "bcubed_f1": 0.30616,
+          "split": 0.89153,
+          "merge": 0.30435
+        },
+        "checks": [
+          {
+            "id": 40,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 44,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 47,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 48,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [
+              37
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-16",
+        "topic": {
+          "pair_f1": 0.21818,
+          "bcubed_f1": 0.33222,
+          "split": 0.87097,
+          "merge": 0.29412
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [
+              35
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [
+              40
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-17",
+        "topic": {
+          "pair_f1": 0.14851,
+          "bcubed_f1": 0.31131,
+          "split": 0.89655,
+          "merge": 0.73684
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-18",
+        "topic": {
+          "pair_f1": 0.16292,
+          "bcubed_f1": 0.30235,
+          "split": 0.89753,
+          "merge": 0.60274
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-19",
+        "topic": {
+          "pair_f1": 0.1976,
+          "bcubed_f1": 0.31584,
+          "split": 0.88421,
+          "merge": 0.32653
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      },
+      {
+        "id": "dev-20",
+        "topic": {
+          "pair_f1": 0.18785,
+          "bcubed_f1": 0.31651,
+          "split": 0.88276,
+          "merge": 0.52778
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [
+              36
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [
+              41
+            ],
+            "violation": true,
+            "immediate": true
+          }
+        ]
+      }
+    ],
+    "tracked": [
+      {
+        "id": "dev-01",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19636,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-02",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.18947,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 40,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 44,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 48,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-03",
+        "topic": {
+          "pair_f1": 0.00687,
+          "bcubed_f1": 0.19766,
+          "split": 0.99654,
+          "merge": 0.5
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-04",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19672,
+          "split": 1.0,
+          "merge": null
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-05",
+        "topic": {
+          "pair_f1": 0.0073,
+          "bcubed_f1": 0.20335,
+          "split": 0.99632,
+          "merge": 0.5
+        },
+        "checks": [
+          {
+            "id": 37,
+            "expected": false,
+            "source": 34,
+            "stored": [
+              34
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 41,
+            "expected": false,
+            "source": 39,
+            "stored": [
+              39
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 44,
+            "expected": false,
+            "source": 39,
+            "stored": [
+              39
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": true,
+            "source": 39,
+            "stored": [
+              39
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-06",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19636,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-07",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19321,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-08",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19321,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-09",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19672,
+          "split": 1.0,
+          "merge": null
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-10",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19321,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-11",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19321,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-12",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19321,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-13",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19355,
+          "split": 1.0,
+          "merge": null
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-14",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19636,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-15",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19015,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 40,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 44,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": false,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 48,
+            "expected": true,
+            "source": 37,
+            "stored": [
+              37
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-16",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19672,
+          "split": 1.0,
+          "merge": null
+        },
+        "checks": [
+          {
+            "id": 38,
+            "expected": false,
+            "source": 35,
+            "stored": [
+              35
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 42,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 45,
+            "expected": false,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": true,
+            "source": 40,
+            "stored": [
+              40
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-17",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19321,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-18",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19321,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-19",
+        "topic": {
+          "pair_f1": 0.0,
+          "bcubed_f1": 0.19286,
+          "split": 1.0,
+          "merge": 1.0
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      },
+      {
+        "id": "dev-20",
+        "topic": {
+          "pair_f1": 0.00687,
+          "bcubed_f1": 0.19802,
+          "split": 0.99655,
+          "merge": 0.0
+        },
+        "checks": [
+          {
+            "id": 39,
+            "expected": false,
+            "source": 36,
+            "stored": [
+              36
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 43,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 46,
+            "expected": false,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          },
+          {
+            "id": 47,
+            "expected": true,
+            "source": 41,
+            "stored": [
+              41
+            ],
+            "retrieved": [],
+            "violation": false,
+            "immediate": false
+          }
+        ]
+      }
+    ]
+  }
+}
